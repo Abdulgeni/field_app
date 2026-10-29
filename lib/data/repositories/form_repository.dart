@@ -1,3 +1,4 @@
+// ignore_for_file: prefer_initializing_formals
 import 'package:drift/drift.dart';
 import 'package:field_app/core/clock/clock.dart';
 import 'package:field_app/core/ids/id_generator.dart';
