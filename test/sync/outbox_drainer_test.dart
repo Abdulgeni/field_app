@@ -1,9 +1,11 @@
 import 'dart:async';
+
 import 'package:field_app/data/db/app_database.dart';
 import 'package:field_app/data/db/enums.dart';
 import 'package:field_app/sync/outbox_drainer.dart';
 import 'package:field_app/sync/outbox_store.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../support/fake_sync_api.dart';
 import '../support/test_env.dart';
 
@@ -13,11 +15,11 @@ void main() {
   late OutboxDrainer drainer;
 
   OutboxDrainer buildDrainer() => OutboxDrainer(
-        store: OutboxStore(db: env.db),
-        api: server,
-        clock: env.clock,
-        random: seededRandom(),
-      );
+    store: OutboxStore(db: env.db),
+    api: server,
+    clock: env.clock,
+    random: seededRandom(),
+  );
 
   setUp(() {
     env = TestEnv.create();
@@ -26,9 +28,9 @@ void main() {
   });
   tearDown(() => env.dispose());
 
-  Future<FieldForm> readForm(String id) =>
-      (env.db.select(env.db.fieldForms)..where((t) => t.id.equals(id)))
-          .getSingle();
+  Future<FieldForm> readForm(String id) => (env.db.select(
+    env.db.fieldForms,
+  )..where((t) => t.id.equals(id))).getSingle();
 
   test('empty queue ends immediately', () async {
     final DrainSummary s = await drainer.drain();
@@ -36,24 +38,32 @@ void main() {
     expect(server.pushLog, isEmpty);
   });
 
-  test('timeout then success: sent twice, applied once, cleared once (c1)',
-      () async {
-    final String fid = await env.forms.createForm(name: 'S', definitionJson: '{}');
-    final String oid = (await env.outbox()).single.opId;
-    server.script.add(const FakeStep.timeoutBeforeApply());
-    final DrainSummary first = await drainer.drain();
-    expect(first.stop, DrainStop.retryableFailure);
-    env.clock.advance(const Duration(minutes: 1));
-    final DrainSummary second = await drainer.drain();
-    expect(second.acked, 1);
-    expect(await env.outbox(), isEmpty);
-    expect(server.pushCountFor(oid), 2);
-    expect(server.appliedCount, 1);
-    expect((await readForm(fid)).serverVersion, 1);
-  });
+  test(
+    'timeout then success: sent twice, applied once, cleared once (c1)',
+    () async {
+      final String fid = await env.forms.createForm(
+        name: 'S',
+        definitionJson: '{}',
+      );
+      final String oid = (await env.outbox()).single.opId;
+      server.script.add(const FakeStep.timeoutBeforeApply());
+      final DrainSummary first = await drainer.drain();
+      expect(first.stop, DrainStop.retryableFailure);
+      env.clock.advance(const Duration(minutes: 1));
+      final DrainSummary second = await drainer.drain();
+      expect(second.acked, 1);
+      expect(await env.outbox(), isEmpty);
+      expect(server.pushCountFor(oid), 2);
+      expect(server.appliedCount, 1);
+      expect((await readForm(fid)).serverVersion, 1);
+    },
+  );
 
   test('idempotent retry: lost response, server applies once (c2)', () async {
-    final String fid = await env.forms.createForm(name: 'S', definitionJson: '{}');
+    final String fid = await env.forms.createForm(
+      name: 'S',
+      definitionJson: '{}',
+    );
     final String oid = (await env.outbox()).single.opId;
     server.script.add(const FakeStep.timeoutAfterApply());
     await drainer.drain();
@@ -67,8 +77,14 @@ void main() {
   });
 
   test('poison 4xx dead-letters, later ops drain (c3)', () async {
-    final String fA = await env.forms.createForm(name: 'A', definitionJson: '{}');
-    final String fB = await env.forms.createForm(name: 'B', definitionJson: '{}');
+    final String fA = await env.forms.createForm(
+      name: 'A',
+      definitionJson: '{}',
+    );
+    final String fB = await env.forms.createForm(
+      name: 'B',
+      definitionJson: '{}',
+    );
     final String poisonId = (await env.outbox()).first.opId;
     server.script.add(const FakeStep.reject(422, reason: 'bad'));
     final DrainSummary s = await drainer.drain();
@@ -114,7 +130,10 @@ void main() {
   });
 
   test('crash recovery resets inflight and re-drains once (c9)', () async {
-    final String fid = await env.forms.createForm(name: 'S', definitionJson: '{}');
+    final String fid = await env.forms.createForm(
+      name: 'S',
+      definitionJson: '{}',
+    );
     server.script.add(const FakeStep.hangAfterApply());
     unawaited(drainer.drain());
     await pumpUntil(() => server.appliedCount == 1);

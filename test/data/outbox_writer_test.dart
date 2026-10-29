@@ -16,7 +16,9 @@ void main() {
 
   test('write commits domain row and outbox row together', () async {
     final String id = await env.forms.createForm(
-      name: 'Survey', definitionJson: '{"fields":[]}');
+      name: 'Survey',
+      definitionJson: '{"fields":[]}',
+    );
     final List<OutboxOp> ops = await env.outbox();
     expect(await formCount(), 1);
     expect(ops, hasLength(1));
@@ -28,8 +30,12 @@ void main() {
 
   test('atomicity: duplicate opId rolls back domain write', () async {
     await env.dispose();
-    env = TestEnv.create(ids: ScriptedIdGenerator(<String>['form-1', 'op-dup']));
-    await env.db.into(env.db.outboxOps).insert(
+    env = TestEnv.create(
+      ids: ScriptedIdGenerator(<String>['form-1', 'op-dup']),
+    );
+    await env.db
+        .into(env.db.outboxOps)
+        .insert(
           OutboxOpsCompanion.insert(
             opId: 'op-dup',
             entityType: EntityType.fieldForm,
@@ -50,59 +56,70 @@ void main() {
     expect(await env.outbox(), hasLength(1));
   });
 
-  test('atomicity: trigger-forced outbox failure rolls back domain write',
-      () async {
-    await env.db.customStatement(
-      "CREATE TRIGGER fail_outbox BEFORE INSERT ON outbox_ops "
-      "BEGIN SELECT RAISE(ABORT, 'forced'); END;",
-    );
-    await expectLater(
-      env.forms.createForm(name: 'Survey', definitionJson: '{}'),
-      throwsA(anything),
-    );
-    expect(await formCount(), 0);
-    expect(await env.outbox(), isEmpty);
-  });
+  test(
+    'atomicity: trigger-forced outbox failure rolls back domain write',
+    () async {
+      await env.db.customStatement(
+        "CREATE TRIGGER fail_outbox BEFORE INSERT ON outbox_ops "
+        "BEGIN SELECT RAISE(ABORT, 'forced'); END;",
+      );
+      await expectLater(
+        env.forms.createForm(name: 'Survey', definitionJson: '{}'),
+        throwsA(anything),
+      );
+      expect(await formCount(), 0);
+      expect(await env.outbox(), isEmpty);
+    },
+  );
 
-  test('atomicity: domain failure after partial write leaves nothing', () async {
-    await expectLater(
-      env.writer.writeDomainAndEnqueue<String>(() async {
-        await env.db.into(env.db.fieldForms).insert(
-              FieldFormsCompanion.insert(
-                id: 'form-x',
-                name: 'Half',
-                definitionJson: '{}',
-                createdAt: env.clock.now(),
-                updatedAt: env.clock.now(),
-              ),
-            );
-        await env.db.into(env.db.fieldRecords).insert(
-              FieldRecordsCompanion.insert(
-                id: 'rec-x',
-                formId: 'missing',
-                createdAt: env.clock.now(),
-                updatedAt: env.clock.now(),
-              ),
-            );
-        return const DomainChange<String>(
-          result: 'x',
-          outbox: OutboxDraft(
-            entityType: EntityType.fieldForm,
-            entityId: 'form-x',
-            opType: OutboxOpType.create,
-            payload: <String, Object?>{},
-          ),
-        );
-      }),
-      throwsA(anything),
-    );
-    expect(await formCount(), 0);
-    expect(await env.outbox(), isEmpty);
-  });
+  test(
+    'atomicity: domain failure after partial write leaves nothing',
+    () async {
+      await expectLater(
+        env.writer.writeDomainAndEnqueue<String>(() async {
+          await env.db
+              .into(env.db.fieldForms)
+              .insert(
+                FieldFormsCompanion.insert(
+                  id: 'form-x',
+                  name: 'Half',
+                  definitionJson: '{}',
+                  createdAt: env.clock.now(),
+                  updatedAt: env.clock.now(),
+                ),
+              );
+          await env.db
+              .into(env.db.fieldRecords)
+              .insert(
+                FieldRecordsCompanion.insert(
+                  id: 'rec-x',
+                  formId: 'missing',
+                  createdAt: env.clock.now(),
+                  updatedAt: env.clock.now(),
+                ),
+              );
+          return const DomainChange<String>(
+            result: 'x',
+            outbox: OutboxDraft(
+              entityType: EntityType.fieldForm,
+              entityId: 'form-x',
+              opType: OutboxOpType.create,
+              payload: <String, Object?>{},
+            ),
+          );
+        }),
+        throwsA(anything),
+      );
+      expect(await formCount(), 0);
+      expect(await env.outbox(), isEmpty);
+    },
+  );
 
   test('NothingToWrite rolls back and queues nothing', () async {
-    final String id =
-        await env.forms.createForm(name: 'Survey', definitionJson: '{}');
+    final String id = await env.forms.createForm(
+      name: 'Survey',
+      definitionJson: '{}',
+    );
     final bool changed = await env.forms.updateForm(id, name: 'Survey');
     expect(changed, isFalse);
     expect(await env.outbox(), hasLength(1));

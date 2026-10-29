@@ -5,19 +5,30 @@ import 'dart:math';
 import 'package:field_app/data/remote/sync_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-enum FakeBehavior { ok, timeoutBeforeApply, timeoutAfterApply, hangAfterApply, reject, retryLater }
+enum FakeBehavior {
+  ok,
+  timeoutBeforeApply,
+  timeoutAfterApply,
+  hangAfterApply,
+  reject,
+  retryLater,
+}
 
 final class FakeStep {
-  const FakeStep._(this.behavior,
-      {this.statusCode = 0, this.reason = '', this.retryAfter});
+  const FakeStep._(
+    this.behavior, {
+    this.statusCode = 0,
+    this.reason = '',
+    this.retryAfter,
+  });
   const FakeStep.ok() : this._(FakeBehavior.ok);
   const FakeStep.timeoutBeforeApply() : this._(FakeBehavior.timeoutBeforeApply);
   const FakeStep.timeoutAfterApply() : this._(FakeBehavior.timeoutAfterApply);
   const FakeStep.hangAfterApply() : this._(FakeBehavior.hangAfterApply);
   const FakeStep.reject(int c, {String reason = ''})
-      : this._(FakeBehavior.reject, statusCode: c, reason: reason);
+    : this._(FakeBehavior.reject, statusCode: c, reason: reason);
   const FakeStep.retryLater(int c, {Duration? retryAfter})
-      : this._(FakeBehavior.retryLater, statusCode: c, retryAfter: retryAfter);
+    : this._(FakeBehavior.retryLater, statusCode: c, retryAfter: retryAfter);
   final FakeBehavior behavior;
   final int statusCode;
   final String reason;
@@ -47,8 +58,9 @@ final class FakeServer implements SyncApi {
     try {
       final Completer<void>? pending = gate;
       if (pending != null) await pending.future;
-      final FakeStep step =
-          script.isEmpty ? const FakeStep.ok() : script.removeFirst();
+      final FakeStep step = script.isEmpty
+          ? const FakeStep.ok()
+          : script.removeFirst();
       switch (step.behavior) {
         case FakeBehavior.ok:
           return _apply(r);
@@ -76,8 +88,10 @@ final class FakeServer implements SyncApi {
     if (existing != null) return existing;
     final int version = (_versions[r.entityId] ?? 0) + 1;
     _versions[r.entityId] = version;
-    final PushAck ack =
-        PushAck(serverVersion: version, serverTs: _epoch.add(Duration(seconds: applied.length + 1)));
+    final PushAck ack = PushAck(
+      serverVersion: version,
+      serverTs: _epoch.add(Duration(seconds: applied.length + 1)),
+    );
     applied[r.opId] = ack;
     appliedRequests.add(r);
     return ack;

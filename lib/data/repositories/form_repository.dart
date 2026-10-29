@@ -14,10 +14,10 @@ final class FormRepository {
     required OutboxWriter writer,
     required Clock clock,
     required IdGenerator ids,
-  })  : _db = db,
-        _writer = writer,
-        _clock = clock,
-        _ids = ids;
+  }) : _db = db,
+       _writer = writer,
+       _clock = clock,
+       _ids = ids;
 
   final AppDatabase _db;
   final OutboxWriter _writer;
@@ -49,7 +49,9 @@ final class FormRepository {
     final String id = _ids.newId();
     final DateTime now = _clock.now();
     return _writer.writeDomainAndEnqueue<String>(() async {
-      await _db.into(_db.fieldForms).insert(
+      await _db
+          .into(_db.fieldForms)
+          .insert(
             FieldFormsCompanion.insert(
               id: id,
               name: cleanName,
@@ -83,8 +85,9 @@ final class FormRepository {
     if (cleanName != null && cleanName.isEmpty) {
       throw ArgumentError('form name must not be empty');
     }
-    final Map<String, Object?>? newDefinition =
-        definitionJson == null ? null : decodeJsonObject(definitionJson);
+    final Map<String, Object?>? newDefinition = definitionJson == null
+        ? null
+        : decodeJsonObject(definitionJson);
     final DateTime now = _clock.now();
     try {
       return await _writer.writeDomainAndEnqueue<bool>(() async {
@@ -108,8 +111,7 @@ final class FormRepository {
         if (changes.isEmpty) {
           throw const NothingToWrite();
         }
-        await (_db.update(_db.fieldForms)..where((t) => t.id.equals(id)))
-            .write(
+        await (_db.update(_db.fieldForms)..where((t) => t.id.equals(id))).write(
           FieldFormsCompanion(
             name: nameToWrite == null
                 ? const Value<String>.absent()
@@ -140,17 +142,16 @@ final class FormRepository {
     final DateTime now = _clock.now();
     try {
       return await _writer.writeDomainAndEnqueue<bool>(() async {
-        final FieldForm? row = await (_db.select(_db.fieldForms)
-              ..where((t) => t.id.equals(id)))
-            .getSingleOrNull();
+        final FieldForm? row = await (_db.select(
+          _db.fieldForms,
+        )..where((t) => t.id.equals(id))).getSingleOrNull();
         if (row == null) {
           throw EntityNotFoundException(EntityType.fieldForm, id);
         }
         if (row.deletedAt != null) {
           throw const NothingToWrite();
         }
-        await (_db.update(_db.fieldForms)..where((t) => t.id.equals(id)))
-            .write(
+        await (_db.update(_db.fieldForms)..where((t) => t.id.equals(id))).write(
           FieldFormsCompanion(
             deletedAt: Value<DateTime?>(now),
             updatedAt: Value<DateTime>(now),
@@ -173,9 +174,9 @@ final class FormRepository {
   }
 
   Future<FieldForm> _requireLive(String id) async {
-    final FieldForm? row = await (_db.select(_db.fieldForms)
-          ..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    final FieldForm? row = await (_db.select(
+      _db.fieldForms,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
     if (row == null) {
       throw EntityNotFoundException(EntityType.fieldForm, id);
     }

@@ -1,10 +1,12 @@
 import 'dart:async';
+
 import 'package:field_app/data/db/app_database.dart';
 import 'package:field_app/sync/outbox_drainer.dart';
 import 'package:field_app/sync/outbox_store.dart';
 import 'package:field_app/sync/sync_coordinator.dart';
 import 'package:field_app/sync/triggers/outbox_signals.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../support/fake_sync_api.dart';
 import '../support/fake_triggers.dart';
 import '../support/test_env.dart';

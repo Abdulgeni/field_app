@@ -63,7 +63,8 @@ PushOutcome classifyFailure(
   if (statusCode >= 200 && statusCode < 300) {
     throw ArgumentError.value(statusCode, 'statusCode', 'not a failure');
   }
-  final bool permanent = statusCode >= 400 &&
+  final bool permanent =
+      statusCode >= 400 &&
       statusCode < 500 &&
       statusCode != 408 &&
       statusCode != 429;

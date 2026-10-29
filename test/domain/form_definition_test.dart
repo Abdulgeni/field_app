@@ -55,10 +55,7 @@ void main() {
   });
 
   test('fieldsForCreate keeps trimmed non-empty', () {
-    expect(
-      fieldsForCreate(specs, {'a': '  hi ', 'b': '   '}),
-      {'a': 'hi'},
-    );
+    expect(fieldsForCreate(specs, {'a': '  hi ', 'b': '   '}), {'a': 'hi'});
   });
 
   test('fieldsForUpdate changes/clears/skips', () {
@@ -75,10 +72,7 @@ void main() {
   });
 
   test('fieldsForUpdate skips non-string before shown as text', () {
-    expect(
-      fieldsForUpdate(specs, {'a': '42', 'b': ''}, {'a': 42}),
-      isEmpty,
-    );
+    expect(fieldsForUpdate(specs, {'a': '42', 'b': ''}, {'a': 42}), isEmpty);
   });
 
   test('textsFromData shows empty for missing', () {

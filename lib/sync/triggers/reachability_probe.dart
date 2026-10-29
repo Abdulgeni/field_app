@@ -19,11 +19,13 @@ final class HttpPingProbe implements ReachabilityProbe {
   Future<bool> ping() async {
     final HttpClient client = _clientFactory()..connectionTimeout = timeout;
     try {
-      final HttpClientRequest request =
-          await client.getUrl(pingUri).timeout(timeout);
+      final HttpClientRequest request = await client
+          .getUrl(pingUri)
+          .timeout(timeout);
       request.followRedirects = false;
-      final HttpClientResponse response =
-          await request.close().timeout(timeout);
+      final HttpClientResponse response = await request.close().timeout(
+        timeout,
+      );
       await response.drain<void>().timeout(timeout);
       return response.statusCode >= 200 && response.statusCode < 300;
     } on Object {

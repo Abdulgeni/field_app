@@ -11,7 +11,7 @@ abstract interface class ConnectivitySource {
 
 final class ConnectivityPlusSource implements ConnectivitySource {
   ConnectivityPlusSource({Connectivity? connectivity})
-      : _connectivity = connectivity ?? Connectivity();
+    : _connectivity = connectivity ?? Connectivity();
   final Connectivity _connectivity;
 
   @override

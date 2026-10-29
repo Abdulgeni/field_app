@@ -14,9 +14,10 @@ Stream<void> outboxInsertSignals(AppDatabase db) {
 }
 
 Future<bool> outboxHasPendingWork(AppDatabase db) async {
-  final OutboxOp? row = await (db.select(db.outboxOps)
-        ..where((t) => t.status.equals(OutboxStatus.pending.name))
-        ..limit(1))
-      .getSingleOrNull();
+  final OutboxOp? row =
+      await (db.select(db.outboxOps)
+            ..where((t) => t.status.equals(OutboxStatus.pending.name))
+            ..limit(1))
+          .getSingleOrNull();
   return row != null;
 }

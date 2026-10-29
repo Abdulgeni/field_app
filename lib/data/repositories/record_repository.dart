@@ -16,10 +16,10 @@ final class RecordRepository {
     required OutboxWriter writer,
     required Clock clock,
     required IdGenerator ids,
-  })  : _db = db,
-        _writer = writer,
-        _clock = clock,
-        _ids = ids;
+  }) : _db = db,
+       _writer = writer,
+       _clock = clock,
+       _ids = ids;
 
   final AppDatabase _db;
   final OutboxWriter _writer;
@@ -49,16 +49,18 @@ final class RecordRepository {
     final String id = _ids.newId();
     final DateTime now = _clock.now();
     return _writer.writeDomainAndEnqueue<String>(() async {
-      final FieldForm? form = await (_db.select(_db.fieldForms)
-            ..where((t) => t.id.equals(formId)))
-          .getSingleOrNull();
+      final FieldForm? form = await (_db.select(
+        _db.fieldForms,
+      )..where((t) => t.id.equals(formId))).getSingleOrNull();
       if (form == null) {
         throw EntityNotFoundException(EntityType.fieldForm, formId);
       }
       if (form.deletedAt != null) {
         throw EntityDeletedException(EntityType.fieldForm, formId);
       }
-      await _db.into(_db.fieldRecords).insert(
+      await _db
+          .into(_db.fieldRecords)
+          .insert(
             FieldRecordsCompanion.insert(
               id: id,
               formId: formId,
@@ -79,10 +81,7 @@ final class RecordRepository {
     });
   }
 
-  Future<bool> updateRecord(
-    String id,
-    Map<String, Object?> changes,
-  ) async {
+  Future<bool> updateRecord(String id, Map<String, Object?> changes) async {
     final DateTime now = _clock.now();
     try {
       return await _writer.writeDomainAndEnqueue<bool>(() async {
@@ -96,8 +95,9 @@ final class RecordRepository {
           ...current,
           ...changed,
         };
-        await (_db.update(_db.fieldRecords)..where((t) => t.id.equals(id)))
-            .write(
+        await (_db.update(
+          _db.fieldRecords,
+        )..where((t) => t.id.equals(id))).write(
           FieldRecordsCompanion(
             dataJson: Value<String>(jsonEncode(merged)),
             updatedAt: Value<DateTime>(now),
@@ -123,17 +123,18 @@ final class RecordRepository {
     final DateTime now = _clock.now();
     try {
       return await _writer.writeDomainAndEnqueue<bool>(() async {
-        final FieldRecord? row = await (_db.select(_db.fieldRecords)
-              ..where((t) => t.id.equals(id)))
-            .getSingleOrNull();
+        final FieldRecord? row = await (_db.select(
+          _db.fieldRecords,
+        )..where((t) => t.id.equals(id))).getSingleOrNull();
         if (row == null) {
           throw EntityNotFoundException(EntityType.fieldRecord, id);
         }
         if (row.deletedAt != null) {
           throw const NothingToWrite();
         }
-        await (_db.update(_db.fieldRecords)..where((t) => t.id.equals(id)))
-            .write(
+        await (_db.update(
+          _db.fieldRecords,
+        )..where((t) => t.id.equals(id))).write(
           FieldRecordsCompanion(
             deletedAt: Value<DateTime?>(now),
             updatedAt: Value<DateTime>(now),
@@ -156,9 +157,9 @@ final class RecordRepository {
   }
 
   Future<FieldRecord> _requireLive(String id) async {
-    final FieldRecord? row = await (_db.select(_db.fieldRecords)
-          ..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    final FieldRecord? row = await (_db.select(
+      _db.fieldRecords,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
     if (row == null) {
       throw EntityNotFoundException(EntityType.fieldRecord, id);
     }

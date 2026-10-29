@@ -57,9 +57,9 @@ final class TestEnv {
   final RecordRepository records;
 
   Future<List<OutboxOp>> outbox() {
-    return (db.select(db.outboxOps)
-          ..orderBy([(t) => OrderingTerm.asc(t.seq)]))
-        .get();
+    return (db.select(
+      db.outboxOps,
+    )..orderBy([(t) => OrderingTerm.asc(t.seq)])).get();
   }
 
   Future<void> dispose() => db.close();

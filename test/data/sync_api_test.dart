@@ -9,8 +9,10 @@ void main() {
   });
   test('408, 429, 5xx retryable with Retry-After', () {
     for (final int c in <int>[408, 429, 500, 503, 504, 599]) {
-      final PushOutcome o =
-          classifyFailure(c, retryAfter: const Duration(seconds: 30));
+      final PushOutcome o = classifyFailure(
+        c,
+        retryAfter: const Duration(seconds: 30),
+      );
       expect(o, isA<PushRetryLater>());
       expect((o as PushRetryLater).retryAfter, const Duration(seconds: 30));
     }

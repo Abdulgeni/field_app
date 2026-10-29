@@ -13,13 +13,16 @@ void main() {
   tearDown(() => env.dispose());
 
   Future<FieldForm> readForm(String id) {
-    return (env.db.select(env.db.fieldForms)..where((t) => t.id.equals(id)))
-        .getSingle();
+    return (env.db.select(
+      env.db.fieldForms,
+    )..where((t) => t.id.equals(id))).getSingle();
   }
 
   test('createForm stores the form and queues a create', () async {
     final String id = await env.forms.createForm(
-      name: '  Survey  ', definitionJson: '{"fields":[]}');
+      name: '  Survey  ',
+      definitionJson: '{"fields":[]}',
+    );
     final FieldForm row = await readForm(id);
     final OutboxOp op = (await env.outbox()).single;
     expect(row.name, 'Survey');
@@ -49,9 +52,14 @@ void main() {
 
   test('updateForm queues only changed field', () async {
     final String id = await env.forms.createForm(
-      name: 'Survey', definitionJson: '{"a":1}');
+      name: 'Survey',
+      definitionJson: '{"a":1}',
+    );
     final bool changed = await env.forms.updateForm(
-      id, name: 'Survey v2', definitionJson: '{"a":1}');
+      id,
+      name: 'Survey v2',
+      definitionJson: '{"a":1}',
+    );
     final OutboxOp op = (await env.outbox()).last;
     expect(changed, isTrue);
     expect((await readForm(id)).name, 'Survey v2');
@@ -63,16 +71,23 @@ void main() {
 
   test('updateForm identical values returns false, queues nothing', () async {
     final String id = await env.forms.createForm(
-      name: 'Survey', definitionJson: '{"a":1,"b":2}');
+      name: 'Survey',
+      definitionJson: '{"a":1,"b":2}',
+    );
     final bool changed = await env.forms.updateForm(
-      id, name: 'Survey', definitionJson: '{"b":2,"a":1}');
+      id,
+      name: 'Survey',
+      definitionJson: '{"b":2,"a":1}',
+    );
     expect(changed, isFalse);
     expect(await env.outbox(), hasLength(1));
   });
 
   test('deleteForm tombstones, hides, queues delete, rejects edits', () async {
-    final String id =
-        await env.forms.createForm(name: 'Survey', definitionJson: '{}');
+    final String id = await env.forms.createForm(
+      name: 'Survey',
+      definitionJson: '{}',
+    );
     final bool deleted = await env.forms.deleteForm(id);
     expect(deleted, isTrue);
     expect((await readForm(id)).deletedAt, env.clock.now());

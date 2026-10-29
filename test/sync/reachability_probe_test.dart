@@ -52,7 +52,8 @@ void main() {
   test('never-answering server times out', () async {
     final List<HttpRequest> held = <HttpRequest>[];
     await serve(held.add);
-    final bool ok = await probe(timeout: const Duration(milliseconds: 300)).ping();
+    final bool ok = await probe(timeout: const Duration(milliseconds: 300))
+        .ping();
     expect(ok, isFalse);
   });
 }

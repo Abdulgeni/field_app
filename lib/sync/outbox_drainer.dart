@@ -26,8 +26,13 @@ final class DrainSummary {
 }
 
 class _PassResult {
-  const _PassResult(this.acked, this.deadLettered, this.retries, this.stop,
-      this.nextAttemptAt);
+  const _PassResult(
+    this.acked,
+    this.deadLettered,
+    this.retries,
+    this.stop,
+    this.nextAttemptAt,
+  );
   final int acked;
   final int deadLettered;
   final int retries;
@@ -75,8 +80,10 @@ final class OutboxDrainer {
     }
     final int count = await _store.recoverInflight();
     if (count > 0) {
-      _log.info('recovered interrupted ops',
-          fields: <String, Object?>{'count': count});
+      _log.info(
+        'recovered interrupted ops',
+        fields: <String, Object?>{'count': count},
+      );
     }
     return count;
   }
@@ -120,8 +127,7 @@ final class OutboxDrainer {
       }
       final DateTime? due = op.nextAttemptAt;
       if (due != null && due.isAfter(_clock.now())) {
-        return _PassResult(
-            acked, dead, retries, DrainStop.backoffPending, due);
+        return _PassResult(acked, dead, retries, DrainStop.backoffPending, due);
       }
       if (!await _store.markInflight(op)) {
         continue;
@@ -140,28 +146,37 @@ final class OutboxDrainer {
             await _store.applyAck(op, ack);
           } on Object catch (error) {
             _log.severe(
-                'ack could not be persisted: ${error.runtimeType}',
-                fields: fields);
-            final DateTime retryAt = _clock.now().add(computeBackoff(
-              attemptCount: attempt,
-              policy: _policy,
-              random: _random,
-            ));
-            await _tryScheduleRetry(
-                op, retryAt, 'could not record ack');
-            return _PassResult(acked, dead, retries + 1,
-                DrainStop.persistFailure, retryAt);
+              'ack could not be persisted: ${error.runtimeType}',
+              fields: fields,
+            );
+            final DateTime retryAt = _clock.now().add(
+              computeBackoff(
+                attemptCount: attempt,
+                policy: _policy,
+                random: _random,
+              ),
+            );
+            await _tryScheduleRetry(op, retryAt, 'could not record ack');
+            return _PassResult(
+              acked,
+              dead,
+              retries + 1,
+              DrainStop.persistFailure,
+              retryAt,
+            );
           }
           acked++;
           _log.info('op acknowledged', fields: fields);
         case final PushRejected rejected:
           await _store.deadLetter(op, _rejectionReason(rejected));
           dead++;
-          _log.warning('op dead-lettered',
-              fields: <String, Object?>{
-                ...fields,
-                'statusCode': rejected.statusCode,
-              });
+          _log.warning(
+            'op dead-lettered',
+            fields: <String, Object?>{
+              ...fields,
+              'statusCode': rejected.statusCode,
+            },
+          );
         case final PushRetryLater retry:
           final Duration delay = computeBackoff(
             attemptCount: attempt,
@@ -170,16 +185,26 @@ final class OutboxDrainer {
             retryAfter: retry.retryAfter,
           );
           final DateTime retryAt = _clock.now().add(delay);
-          await _store.scheduleRetry(op,
-              nextAttemptAt: retryAt, reason: _retryReason(retry));
-          _log.info('op will be retried',
-              fields: <String, Object?>{
-                ...fields,
-                'statusCode': retry.statusCode,
-                'durationMs': delay.inMilliseconds,
-              });
-          return _PassResult(acked, dead, retries + 1,
-              DrainStop.retryableFailure, retryAt);
+          await _store.scheduleRetry(
+            op,
+            nextAttemptAt: retryAt,
+            reason: _retryReason(retry),
+          );
+          _log.info(
+            'op will be retried',
+            fields: <String, Object?>{
+              ...fields,
+              'statusCode': retry.statusCode,
+              'durationMs': delay.inMilliseconds,
+            },
+          );
+          return _PassResult(
+            acked,
+            dead,
+            retries + 1,
+            DrainStop.retryableFailure,
+            retryAt,
+          );
       }
     }
   }
@@ -193,27 +218,33 @@ final class OutboxDrainer {
   }
 
   Future<void> _tryScheduleRetry(
-      OutboxOp op, DateTime nextAttemptAt, String reason) async {
+    OutboxOp op,
+    DateTime nextAttemptAt,
+    String reason,
+  ) async {
     try {
-      await _store.scheduleRetry(op,
-          nextAttemptAt: nextAttemptAt, reason: reason);
+      await _store.scheduleRetry(
+        op,
+        nextAttemptAt: nextAttemptAt,
+        reason: reason,
+      );
     } on Object catch (error) {
       _log.severe('could not reschedule op: ${error.runtimeType}');
     }
   }
 
   PushRequest _toRequest(OutboxOp op) => PushRequest(
-        opId: op.opId,
-        entityType: op.entityType,
-        entityId: op.entityId,
-        opType: op.opType,
-        payload: op.payload,
-        baseServerVersion: op.baseServerVersion,
-        clientTs: op.clientTs,
-        deviceId: op.deviceId,
-        userId: op.userId,
-        appVersion: op.appVersion,
-      );
+    opId: op.opId,
+    entityType: op.entityType,
+    entityId: op.entityId,
+    opType: op.opType,
+    payload: op.payload,
+    baseServerVersion: op.baseServerVersion,
+    clientTs: op.clientTs,
+    deviceId: op.deviceId,
+    userId: op.userId,
+    appVersion: op.appVersion,
+  );
 
   String _rejectionReason(PushRejected r) {
     final String t = r.reason.trim();

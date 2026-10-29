@@ -1,8 +1,10 @@
 import 'dart:async';
+
 import 'package:field_app/data/db/app_database.dart';
 import 'package:field_app/sync/outbox_store.dart';
 import 'package:field_app/sync/triggers/outbox_signals.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../support/test_env.dart';
 
 void main() {
@@ -37,11 +39,11 @@ void main() {
     final OutboxOp op = (await env.outbox()).single;
     final int before = signals;
     await store.markInflight(op);
-    await store.scheduleRetry(op,
-        nextAttemptAt: env.clock.now(), reason: 'r');
+    await store.scheduleRetry(op, nextAttemptAt: env.clock.now(), reason: 'r');
     await store.deadLetter(op, 'poison');
-    await (env.db.delete(env.db.outboxOps)
-          ..where((t) => t.seq.equals(op.seq))).go();
+    await (env.db.delete(
+      env.db.outboxOps,
+    )..where((t) => t.seq.equals(op.seq))).go();
     await pumpEventQueue();
     expect(signals, before);
   });

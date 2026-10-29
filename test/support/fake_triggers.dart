@@ -20,8 +20,11 @@ final class ManualScheduler implements Scheduler {
   @override
   ScheduledTask schedule(Duration delay, void Function() action) {
     final Duration safe = delay.isNegative ? Duration.zero : delay;
-    final _ManualTask task =
-        _ManualTask(due: clock.now().add(safe), order: _order++, action: action);
+    final _ManualTask task = _ManualTask(
+      due: clock.now().add(safe),
+      order: _order++,
+      action: action,
+    );
     _tasks.add(task);
     return task;
   }
@@ -51,11 +54,7 @@ final class ManualScheduler implements Scheduler {
 }
 
 final class _ManualTask implements ScheduledTask {
-  _ManualTask({
-    required this.due,
-    required this.order,
-    required this._action,
-  });
+  _ManualTask({required this.due, required this.order, required this._action});
 
   final DateTime due;
   final int order;
@@ -75,8 +74,7 @@ final class _ManualTask implements ScheduledTask {
 final class FakeConnectivity implements ConnectivitySource {
   FakeConnectivity({this.link = true});
   bool link;
-  final StreamController<bool> _controller =
-      StreamController<bool>.broadcast();
+  final StreamController<bool> _controller = StreamController<bool>.broadcast();
 
   @override
   Future<bool> hasLink() async => link;

@@ -18,13 +18,16 @@ void main() {
   tearDown(() => env.dispose());
 
   Future<FieldRecord> readRecord(String id) {
-    return (env.db.select(env.db.fieldRecords)..where((t) => t.id.equals(id)))
-        .getSingle();
+    return (env.db.select(
+      env.db.fieldRecords,
+    )..where((t) => t.id.equals(id))).getSingle();
   }
 
   test('createRecord stores data and queues create', () async {
     final String id = await env.records.createRecord(
-      formId: formId, fields: <String, Object?>{'name': 'Ann', 'age': 30});
+      formId: formId,
+      fields: <String, Object?>{'name': 'Ann', 'age': 30},
+    );
     final FieldRecord row = await readRecord(id);
     final OutboxOp op = (await env.outbox()).last;
     final Map<String, Object?> data =
@@ -39,10 +42,14 @@ void main() {
 
   test('updateRecord queues only changed fields and merges', () async {
     final String id = await env.records.createRecord(
-      formId: formId, fields: <String, Object?>{'name': 'Ann', 'age': 30});
+      formId: formId,
+      fields: <String, Object?>{'name': 'Ann', 'age': 30},
+    );
     env.clock.advance(const Duration(minutes: 1));
-    final bool changed = await env.records.updateRecord(
-      id, <String, Object?>{'name': 'Ann', 'age': 31});
+    final bool changed = await env.records.updateRecord(id, <String, Object?>{
+      'name': 'Ann',
+      'age': 31,
+    });
     final FieldRecord row = await readRecord(id);
     final OutboxOp op = (await env.outbox()).last;
     final Map<String, Object?> data =
@@ -52,13 +59,17 @@ void main() {
     expect(changed, isTrue);
     expect(data['age'], 31);
     expect((payload['fields'] as Map<String, Object?>)['age'], 31);
-    expect((payload['fields'] as Map<String, Object?>).containsKey('name'),
-        isFalse);
+    expect(
+      (payload['fields'] as Map<String, Object?>).containsKey('name'),
+      isFalse,
+    );
   });
 
   test('updateRecord bases op on last acked server version', () async {
     final String id = await env.records.createRecord(
-      formId: formId, fields: <String, Object?>{'name': 'Ann'});
+      formId: formId,
+      fields: <String, Object?>{'name': 'Ann'},
+    );
     await (env.db.update(env.db.fieldRecords)..where((t) => t.id.equals(id)))
         .write(const FieldRecordsCompanion(serverVersion: Value<int?>(3)));
     await env.records.updateRecord(id, <String, Object?>{'name': 'Bo'});
@@ -67,17 +78,22 @@ void main() {
 
   test('updateRecord identical returns false, queues nothing', () async {
     final String id = await env.records.createRecord(
-      formId: formId, fields: <String, Object?>{'name': 'Ann'});
+      formId: formId,
+      fields: <String, Object?>{'name': 'Ann'},
+    );
     final int before = (await env.outbox()).length;
-    final bool changed =
-        await env.records.updateRecord(id, <String, Object?>{'name': 'Ann'});
+    final bool changed = await env.records.updateRecord(id, <String, Object?>{
+      'name': 'Ann',
+    });
     expect(changed, isFalse);
     expect((await env.outbox()).length, before);
   });
 
   test('editing deleted record rejected, no resurrection', () async {
     final String id = await env.records.createRecord(
-      formId: formId, fields: <String, Object?>{'name': 'Ann'});
+      formId: formId,
+      fields: <String, Object?>{'name': 'Ann'},
+    );
     await env.records.deleteRecord(id);
     final int before = (await env.outbox()).length;
     await expectLater(
@@ -91,7 +107,9 @@ void main() {
 
   test('deleteRecord twice is a no-op', () async {
     final String id = await env.records.createRecord(
-      formId: formId, fields: <String, Object?>{'name': 'Ann'});
+      formId: formId,
+      fields: <String, Object?>{'name': 'Ann'},
+    );
     final bool first = await env.records.deleteRecord(id);
     final bool second = await env.records.deleteRecord(id);
     expect(first, isTrue);
@@ -108,8 +126,7 @@ void main() {
 
   test('createRecord under unknown form rejected', () async {
     await expectLater(
-      env.records.createRecord(
-          formId: 'nope', fields: <String, Object?>{}),
+      env.records.createRecord(formId: 'nope', fields: <String, Object?>{}),
       throwsA(isA<EntityNotFoundException>()),
     );
   });

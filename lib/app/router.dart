@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:field_app/app/routes.dart';
+import 'package:field_app/features/forms/forms_page.dart';
+import 'package:field_app/features/records/record_editor_page.dart';
+import 'package:field_app/features/records/records_page.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-abstract final class AppRoutes {
-  static const String home = '/';
-}
 
 GoRouter buildRouter() {
   return GoRouter(
@@ -12,19 +13,38 @@ GoRouter buildRouter() {
       GoRoute(
         path: AppRoutes.home,
         builder: (BuildContext context, GoRouterState state) =>
-            const HomePlaceholderPage(),
+            const FormsPage(),
+        routes: <RouteBase>[
+          GoRoute(
+            path: 'forms/:formId',
+            builder: (BuildContext context, GoRouterState state) =>
+                RecordsPage(formId: state.pathParameters['formId'] ?? ''),
+            routes: <RouteBase>[
+              GoRoute(
+                path: 'records/new',
+                builder: (BuildContext context, GoRouterState state) =>
+                    RecordEditorPage(
+                      formId: state.pathParameters['formId'] ?? '',
+                    ),
+              ),
+              GoRoute(
+                path: 'records/:recordId',
+                builder: (BuildContext context, GoRouterState state) =>
+                    RecordEditorPage(
+                      formId: state.pathParameters['formId'] ?? '',
+                      recordId: state.pathParameters['recordId'],
+                    ),
+              ),
+            ],
+          ),
+        ],
       ),
     ],
   );
 }
 
-class HomePlaceholderPage extends StatelessWidget {
-  const HomePlaceholderPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('Loop 1 scaffold OK')),
-    );
-  }
-}
+final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
+  final GoRouter router = buildRouter();
+  ref.onDispose(router.dispose);
+  return router;
+});

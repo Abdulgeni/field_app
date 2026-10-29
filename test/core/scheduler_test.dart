@@ -1,6 +1,7 @@
 import 'package:field_app/core/clock/clock.dart';
 import 'package:field_app/core/scheduler/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../support/fake_triggers.dart';
 
 void main() {
@@ -25,8 +26,10 @@ void main() {
 
   test('cancelled task never runs', () async {
     bool ran = false;
-    final ScheduledTask task =
-        scheduler.schedule(const Duration(seconds: 1), () => ran = true);
+    final ScheduledTask task = scheduler.schedule(
+      const Duration(seconds: 1),
+      () => ran = true,
+    );
     task.cancel();
     await scheduler.advance(const Duration(seconds: 5));
     expect(task.isActive, isFalse);

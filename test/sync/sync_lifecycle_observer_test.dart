@@ -5,8 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('only resumed triggers callback', () {
     int calls = 0;
-    final SyncLifecycleObserver obs =
-        SyncLifecycleObserver(onResume: () => calls++);
+    final SyncLifecycleObserver obs = SyncLifecycleObserver(
+      onResume: () => calls++,
+    );
     for (final AppLifecycleState s in AppLifecycleState.values) {
       obs.didChangeAppLifecycleState(s);
     }

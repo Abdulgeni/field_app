@@ -1,12 +1,17 @@
 import 'dart:math';
+
 import 'package:field_app/sync/backoff.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   const BackoffPolicy policy = BackoffPolicy();
   Duration delay(int attempt, int seed, {Duration? retryAfter}) =>
-      computeBackoff(attemptCount: attempt, policy: policy,
-          random: Random(seed), retryAfter: retryAfter);
+      computeBackoff(
+        attemptCount: attempt,
+        policy: policy,
+        random: Random(seed),
+        retryAfter: retryAfter,
+      );
 
   test('first attempt between half and full base', () {
     for (int s = 0; s < 50; s++) {
@@ -34,11 +39,15 @@ void main() {
     }
   });
   test('Retry-After longer wins', () {
-    expect(delay(1, 1, retryAfter: const Duration(seconds: 90)),
-        const Duration(seconds: 90));
+    expect(
+      delay(1, 1, retryAfter: const Duration(seconds: 90)),
+      const Duration(seconds: 90),
+    );
   });
   test('Retry-After capped', () {
-    expect(delay(1, 1, retryAfter: const Duration(hours: 5)),
-        policy.maxRetryAfter);
+    expect(
+      delay(1, 1, retryAfter: const Duration(hours: 5)),
+      policy.maxRetryAfter,
+    );
   });
 }

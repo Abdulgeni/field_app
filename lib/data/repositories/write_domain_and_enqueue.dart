@@ -53,24 +53,24 @@ final class OutboxWriter {
     required Clock clock,
     required IdGenerator ids,
     required ProvenanceSource provenance,
-  })  : _db = db,
-        _clock = clock,
-        _ids = ids,
-        _provenance = provenance;
+  }) : _db = db,
+       _clock = clock,
+       _ids = ids,
+       _provenance = provenance;
 
   final AppDatabase _db;
   final Clock _clock;
   final IdGenerator _ids;
   final ProvenanceSource _provenance;
 
-  Future<T> writeDomainAndEnqueue<T>(
-    Future<DomainChange<T>> Function() body,
-  ) {
+  Future<T> writeDomainAndEnqueue<T>(Future<DomainChange<T>> Function() body) {
     return _db.transaction(() async {
       final DomainChange<T> change = await body();
       final OutboxDraft draft = change.outbox;
       final Provenance who = _provenance();
-      await _db.into(_db.outboxOps).insert(
+      await _db
+          .into(_db.outboxOps)
+          .insert(
             OutboxOpsCompanion.insert(
               opId: _ids.newId(),
               entityType: draft.entityType,

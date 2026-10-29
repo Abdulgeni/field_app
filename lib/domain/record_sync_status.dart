@@ -1,12 +1,7 @@
 import 'package:field_app/data/db/enums.dart';
 
 /// What the user sees for one record's sync progress.
-enum SyncStatus {
-  pending,
-  syncing,
-  synced,
-  failed,
-}
+enum SyncStatus { pending, syncing, synced, failed }
 
 /// The fields of one outbox row that matter for display.
 final class OutboxSnapshot {
