@@ -1,10 +1,11 @@
+// ignore_for_file: prefer_initializing_formals
 import 'package:drift/drift.dart';
 import 'package:field_app/data/db/app_database.dart';
 import 'package:field_app/data/db/enums.dart';
 import 'package:field_app/data/remote/sync_api.dart';
 
 final class OutboxStore {
-  OutboxStore({required AppDatabase db}) : _db = db;
+  OutboxStore({required this._db});
   final AppDatabase _db;
 
   static const int maxReasonLength = 200;

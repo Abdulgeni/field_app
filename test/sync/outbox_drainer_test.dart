@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'package:field_app/data/db/app_database.dart';
 import 'package:field_app/data/db/enums.dart';
-import 'package:field_app/data/remote/sync_api.dart';
-import 'package:field_app/sync/backoff.dart';
 import 'package:field_app/sync/outbox_drainer.dart';
 import 'package:field_app/sync/outbox_store.dart';
 import 'package:flutter_test/flutter_test.dart';

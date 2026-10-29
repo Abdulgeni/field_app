@@ -1,3 +1,4 @@
+// ignore_for_file: prefer_initializing_formals
 import 'dart:math';
 
 import 'package:field_app/core/clock/clock.dart';
@@ -36,16 +37,12 @@ class _PassResult {
 
 final class OutboxDrainer {
   OutboxDrainer({
-    required OutboxStore store,
-    required SyncApi api,
-    required Clock clock,
-    required Random random,
-    BackoffPolicy policy = const BackoffPolicy(),
-  })  : _store = store,
-        _api = api,
-        _clock = clock,
-        _random = random,
-        _policy = policy;
+    required this._store,
+    required this._api,
+    required this._clock,
+    required this._random,
+    this._policy = const BackoffPolicy(),
+  });
 
   final OutboxStore _store;
   final SyncApi _api;
@@ -115,7 +112,7 @@ final class OutboxDrainer {
   Future<_PassResult> _pass() async {
     int acked = 0;
     int dead = 0;
-    int retries = 0;
+    const int retries = 0;
     while (true) {
       final OutboxOp? op = await _store.nextPending();
       if (op == null) {
