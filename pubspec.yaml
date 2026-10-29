@@ -1,0 +1,38 @@
+name: field_app
+description: Offline-first field data collection app.
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.7
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  drift: ^2.32.0
+  sqlite3: ^3.8.0
+  path: ^1.9.0
+  path_provider: ^2.1.5
+  flutter_riverpod: ^3.0.0
+  go_router: ^18.0.0
+  connectivity_plus: ^7.0.0
+  flutter_secure_storage: ^11.2.0
+  uuid: ^4.5.1
+  logging: ^1.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.4.13
+  drift_dev: ^2.32.0
+
+# SQLite3MultipleCiphers for encryption at rest.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
+
+flutter:
+  uses-material-design: true
