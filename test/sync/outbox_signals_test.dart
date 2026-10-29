@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:field_app/data/db/app_database.dart';
-import 'package:field_app/data/db/enums.dart';
 import 'package:field_app/sync/outbox_store.dart';
 import 'package:field_app/sync/triggers/outbox_signals.dart';
 import 'package:flutter_test/flutter_test.dart';

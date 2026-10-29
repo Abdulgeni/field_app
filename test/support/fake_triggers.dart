@@ -54,8 +54,8 @@ final class _ManualTask implements ScheduledTask {
   _ManualTask({
     required this.due,
     required this.order,
-    required void Function() action,
-  }) : _action = action;
+    required this._action,
+  });
 
   final DateTime due;
   final int order;
