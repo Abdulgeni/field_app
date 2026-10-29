@@ -5,9 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('app boots and shows the placeholder home page', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('app boots and shows the placeholder home page',
+      (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: FieldApp()));
     await tester.pumpAndSettle();
     expect(find.text('Loop 1 scaffold OK'), findsOneWidget);

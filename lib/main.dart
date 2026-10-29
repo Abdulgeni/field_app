@@ -7,10 +7,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 
-/// Keeps the root log listener alive for the life of the process.
 StreamSubscription<LogRecord>? appLogSubscription;
 
-/// Entry point. Installs redacted logging first, then runs the app.
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   appLogSubscription = AppLogging.install(

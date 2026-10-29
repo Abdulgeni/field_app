@@ -9,10 +9,8 @@ abstract final class AppTheme {
   static ThemeData dark() => _build(Brightness.dark);
 
   static ThemeData _build(Brightness brightness) {
-    final ColorScheme scheme = ColorScheme.fromSeed(
-      seedColor: seed,
-      brightness: brightness,
-    );
+    final ColorScheme scheme =
+        ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
     const Size minSize = Size(64, minTouchTarget);
     return ThemeData(
       useMaterial3: true,
