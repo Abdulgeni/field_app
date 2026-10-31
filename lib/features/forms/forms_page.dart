@@ -27,6 +27,11 @@ class FormsPage extends ConsumerWidget {
         title: const Text('Forms'),
         actions: <Widget>[
           IconButton(
+            tooltip: 'Map',
+            onPressed: () => unawaited(context.push<void>(AppRoutes.map)),
+            icon: const Icon(Icons.map_outlined),
+          ),
+          IconButton(
             tooltip: 'Needs review',
             onPressed: () => unawaited(context.push<void>(AppRoutes.review)),
             icon: Badge(
