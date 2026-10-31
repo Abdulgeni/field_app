@@ -1,4 +1,3 @@
-import 'dart:ui';
 
 import 'package:field_app/core/logging/app_logger.dart';
 import 'package:flutter/foundation.dart';

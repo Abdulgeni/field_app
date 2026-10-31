@@ -9,7 +9,7 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 /// Production [SpeechGateway] backed by the `speech_to_text` plugin.
 ///
 /// Requests on-device recognition, partial results and dictation mode.
-/// Needs RECORD_AUDIO + INTERNET + RecognitionService <queries> on Android,
+/// Needs RECORD_AUDIO + INTERNET + RecognitionService `<queries>` on Android,
 /// NSSpeechRecognitionUsageDescription + NSMicrophoneUsageDescription on
 /// iOS. Never logs words or error text.
 final class SpeechToTextGateway implements SpeechGateway {
