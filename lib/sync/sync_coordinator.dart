@@ -1,3 +1,4 @@
+// ignore_for_file: prefer_initializing_formals
 import 'dart:async';
 import 'dart:math';
 
@@ -19,19 +20,34 @@ enum SyncReason {
   manual,
 }
 
+/// Decides WHEN to drain, pull and upload. The drainer, pull worker and
+/// media uploader decide how. Runs all three after each attempt, isolated.
 final class SyncCoordinator {
   SyncCoordinator({
-    required this._drainer,
-    required this._connectivity,
-    required this._probe,
-    required this._scheduler,
-    required this._clock,
-    required this._random,
-    required this._hasPendingWork,
-    required this._writeSignals,
-    this._debounce = defaultDebounce,
-    this._heartbeatPolicy = defaultHeartbeatPolicy,
-  });
+    required OutboxDrainer drainer,
+    required ConnectivitySource connectivity,
+    required ReachabilityProbe probe,
+    required Scheduler scheduler,
+    required Clock clock,
+    required Random random,
+    required Future<bool> Function() hasPendingWork,
+    required Stream<void> writeSignals,
+    Future<void> Function()? pull,
+    Future<DateTime?> Function()? uploadMedia,
+    Duration debounce = defaultDebounce,
+    BackoffPolicy heartbeatPolicy = defaultHeartbeatPolicy,
+  })  : _drainer = drainer,
+        _connectivity = connectivity,
+        _probe = probe,
+        _scheduler = scheduler,
+        _clock = clock,
+        _random = random,
+        _hasPendingWork = hasPendingWork,
+        _writeSignals = writeSignals,
+        _pull = pull,
+        _uploadMedia = uploadMedia,
+        _debounce = debounce,
+        _heartbeatPolicy = heartbeatPolicy;
 
   static const Duration defaultDebounce = Duration(seconds: 2);
   static const BackoffPolicy defaultHeartbeatPolicy = BackoffPolicy(
@@ -47,6 +63,8 @@ final class SyncCoordinator {
   final Random _random;
   final Future<bool> Function() _hasPendingWork;
   final Stream<void> _writeSignals;
+  final Future<void> Function()? _pull;
+  final Future<DateTime?> Function()? _uploadMedia;
   final Duration _debounce;
   final BackoffPolicy _heartbeatPolicy;
   final AppLogger _log = AppLogger('sync.trigger');
@@ -56,6 +74,7 @@ final class SyncCoordinator {
   final Set<SyncReason> _reasons = <SyncReason>{};
   ScheduledTask? _debounceTask;
   ScheduledTask? _wakeTask;
+  ScheduledTask? _mediaWakeTask;
   ScheduledTask? _heartbeatTask;
   Future<void>? _attempt;
   bool _again = false;
@@ -75,24 +94,20 @@ final class SyncCoordinator {
     }
     if (_disposed) return;
     _subscriptions
-      ..add(
-        _connectivity.linkChanges.listen(
-          (bool hasLink) {
-            if (hasLink) {
-              unawaited(requestSync(SyncReason.connectivityRestored));
-            }
-          },
-          onError: (Object e) =>
-              _log.warning('connectivity stream error: ${e.runtimeType}'),
-        ),
-      )
-      ..add(
-        _writeSignals.listen(
-          (_) => unawaited(requestSync(SyncReason.postWrite)),
-          onError: (Object e) =>
-              _log.warning('write signal error: ${e.runtimeType}'),
-        ),
-      );
+      ..add(_connectivity.linkChanges.listen(
+        (bool hasLink) {
+          if (hasLink) {
+            unawaited(requestSync(SyncReason.connectivityRestored));
+          }
+        },
+        onError: (Object e) =>
+            _log.warning('connectivity stream error: ${e.runtimeType}'),
+      ))
+      ..add(_writeSignals.listen(
+        (_) => unawaited(requestSync(SyncReason.postWrite)),
+        onError: (Object e) =>
+            _log.warning('write signal error: ${e.runtimeType}'),
+      ));
     unawaited(requestSync(SyncReason.startup));
   }
 
@@ -122,9 +137,11 @@ final class SyncCoordinator {
     _disposed = true;
     _debounceTask?.cancel();
     _wakeTask?.cancel();
+    _mediaWakeTask?.cancel();
     _heartbeatTask?.cancel();
     _debounceTask = null;
     _wakeTask = null;
+    _mediaWakeTask = null;
     _heartbeatTask = null;
     for (final StreamSubscription<Object?> s in _subscriptions) {
       await s.cancel();
@@ -163,8 +180,7 @@ final class SyncCoordinator {
     final Set<SyncReason> reasons = Set<SyncReason>.of(_reasons);
     _reasons.clear();
     final bool hasLink = await _safeHasLink();
-    final bool onlyPostWrite =
-        reasons.isNotEmpty &&
+    final bool onlyPostWrite = reasons.isNotEmpty &&
         reasons.every((SyncReason r) => r == SyncReason.postWrite);
     if (!hasLink && onlyPostWrite) {
       await _ensureHeartbeat();
@@ -178,10 +194,8 @@ final class SyncCoordinator {
     }
     if (!reachable) {
       _failedChecks++;
-      _log.info(
-        'server not reachable',
-        fields: <String, Object?>{'attemptCount': _failedChecks},
-      );
+      _log.info('server not reachable',
+          fields: <String, Object?>{'attemptCount': _failedChecks});
       await _rearmHeartbeat();
       return;
     }
@@ -196,14 +210,40 @@ final class SyncCoordinator {
       await _rearmHeartbeat();
       return;
     }
-    _log.info(
-      'drain finished',
-      fields: <String, Object?>{
-        'count': summary.acked,
-        'status': summary.stop.name,
-      },
-    );
+    _log.info('drain finished',
+        fields: <String, Object?>{
+          'count': summary.acked,
+          'status': summary.stop.name,
+        });
     _applySummary(summary);
+    await _runPull();
+    await _runMedia();
+  }
+
+  Future<void> _runPull() async {
+    final Future<void> Function()? pull = _pull;
+    if (pull == null || _disposed) return;
+    try {
+      await pull();
+    } on Object catch (error) {
+      _log.severe('pull failed: ${error.runtimeType}');
+    }
+  }
+
+  Future<void> _runMedia() async {
+    final Future<DateTime?> Function()? upload = _uploadMedia;
+    if (upload == null || _disposed) return;
+    try {
+      final DateTime? next = await upload();
+      if (next == null) {
+        _mediaWakeTask?.cancel();
+        _mediaWakeTask = null;
+      } else {
+        _armMediaWake(next);
+      }
+    } on Object catch (error) {
+      _log.severe('media upload failed: ${error.runtimeType}');
+    }
   }
 
   void _applySummary(DrainSummary summary) {
@@ -222,12 +262,24 @@ final class SyncCoordinator {
   void _armWake(DateTime next) {
     if (_disposed) return;
     _wakeTask?.cancel();
-    Duration delay = next.difference(_clock.now());
-    if (delay.isNegative) delay = Duration.zero;
-    _wakeTask = _scheduler.schedule(delay, () {
+    _wakeTask = _scheduler.schedule(_delayUntil(next), () {
       _wakeTask = null;
       unawaited(requestSync(SyncReason.backoffDue));
     });
+  }
+
+  void _armMediaWake(DateTime next) {
+    if (_disposed) return;
+    _mediaWakeTask?.cancel();
+    _mediaWakeTask = _scheduler.schedule(_delayUntil(next), () {
+      _mediaWakeTask = null;
+      unawaited(requestSync(SyncReason.backoffDue));
+    });
+  }
+
+  Duration _delayUntil(DateTime next) {
+    final Duration delay = next.difference(_clock.now());
+    return delay.isNegative ? Duration.zero : delay;
   }
 
   Future<void> _ensureHeartbeat() async {

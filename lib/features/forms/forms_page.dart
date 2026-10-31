@@ -16,8 +16,32 @@ class FormsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<FieldForm>> forms = ref.watch(formsProvider);
+    final int reviewCount = ref
+        .watch(openReviewItemsProvider)
+        .maybeWhen(
+          data: (List<ManualReviewItem> items) => items.length,
+          orElse: () => 0,
+        );
     return Scaffold(
-      appBar: AppBar(title: const Text('Forms')),
+      appBar: AppBar(
+        title: const Text('Forms'),
+        actions: <Widget>[
+          IconButton(
+            tooltip: 'Needs review',
+            onPressed: () => unawaited(context.push<void>(AppRoutes.review)),
+            icon: Badge(
+              label: Text('$reviewCount'),
+              isLabelVisible: reviewCount > 0,
+              child: const Icon(Icons.rule),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Conflict history',
+            onPressed: () => unawaited(context.push<void>(AppRoutes.history)),
+            icon: const Icon(Icons.history),
+          ),
+        ],
+      ),
       body: forms.when(
         loading: () => const SkeletonList(),
         error: (Object error, StackTrace stack) => const EmptyState(

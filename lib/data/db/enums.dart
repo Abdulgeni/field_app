@@ -4,7 +4,11 @@ enum OutboxStatus { pending, inflight, dead }
 
 enum EntityType { fieldForm, fieldRecord, mediaAsset }
 
-enum ConflictOutcome { lostByServerTimestamp, discardedByReviewer }
+enum ConflictOutcome {
+  lostByServerTimestamp,
+  discardedByReviewer,
+  lostToDelete,
+}
 
 enum ReviewStatus { open, resolved }
 

@@ -2,6 +2,8 @@ import 'package:field_app/app/routes.dart';
 import 'package:field_app/features/forms/forms_page.dart';
 import 'package:field_app/features/records/record_editor_page.dart';
 import 'package:field_app/features/records/records_page.dart';
+import 'package:field_app/features/review/conflict_history_page.dart';
+import 'package:field_app/features/review/review_queue_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +17,16 @@ GoRouter buildRouter() {
         builder: (BuildContext context, GoRouterState state) =>
             const FormsPage(),
         routes: <RouteBase>[
+          GoRoute(
+            path: 'review',
+            builder: (BuildContext context, GoRouterState state) =>
+                const ReviewQueuePage(),
+          ),
+          GoRoute(
+            path: 'history',
+            builder: (BuildContext context, GoRouterState state) =>
+                const ConflictHistoryPage(),
+          ),
           GoRoute(
             path: 'forms/:formId',
             builder: (BuildContext context, GoRouterState state) =>
