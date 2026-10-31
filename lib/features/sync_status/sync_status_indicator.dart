@@ -1,54 +1,61 @@
+import 'package:field_app/core/ui/motion.dart';
 import 'package:field_app/domain/record_sync_status.dart';
 import 'package:flutter/material.dart';
 
-/// Per-record sync status: pending dot, syncing ring, synced check,
-/// or a failed chip that retries.
+/// The per-record sync status: pending dot, syncing ring, synced check, or
+/// a failed chip that retries.
 class SyncStatusIndicator extends StatelessWidget {
+  /// Creates the indicator for [state].
   const SyncStatusIndicator({
     required this.state,
     required this.onRetry,
     super.key,
   });
 
+  /// Key of the fixed-size box around the indicator.
   static const Key boxKey = Key('sync-status-box');
 
+  /// The record's derived sync state.
   final RecordSyncState state;
+
+  /// Called when the user taps the failed chip.
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool reduce = reducedMotion(context);
     final Widget content = switch (state.status) {
       SyncStatus.pending => Semantics(
-        label: 'Waiting to sync',
-        excludeSemantics: true,
-        child: Tooltip(
-          message: 'Waiting to sync',
-          excludeFromSemantics: true,
-          child: Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              color: scheme.outline,
-              shape: BoxShape.circle,
+          label: 'Waiting to sync',
+          excludeSemantics: true,
+          child: Tooltip(
+            message: 'Waiting to sync',
+            excludeFromSemantics: true,
+            child: Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: scheme.outline,
+                shape: BoxShape.circle,
+              ),
             ),
           ),
         ),
-      ),
       SyncStatus.syncing => const SizedBox(
-        width: 20,
-        height: 20,
-        child: CircularProgressIndicator(
-          strokeWidth: 2.5,
-          semanticsLabel: 'Syncing',
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            semanticsLabel: 'Syncing',
+          ),
         ),
-      ),
       SyncStatus.synced => Icon(
-        Icons.check_circle_outline,
-        size: 22,
-        color: scheme.primary,
-        semanticLabel: 'Synced',
-      ),
+          Icons.check_circle_outline,
+          size: 22,
+          color: scheme.primary,
+          semanticLabel: 'Synced',
+        ),
       SyncStatus.failed => _FailedChip(state: state, onRetry: onRetry),
     };
     return ConstrainedBox(
@@ -56,7 +63,7 @@ class SyncStatusIndicator extends StatelessWidget {
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
       child: Center(
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 280),
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 280),
           transitionBuilder: (Widget child, Animation<double> animation) {
             return FadeTransition(
               opacity: animation,
@@ -81,6 +88,7 @@ class SyncStatusIndicator extends StatelessWidget {
 
 class _FailedChip extends StatelessWidget {
   const _FailedChip({required this.state, required this.onRetry});
+
   final RecordSyncState state;
   final VoidCallback onRetry;
 
@@ -108,8 +116,12 @@ class _FailedChip extends StatelessWidget {
   }
 }
 
+/// A short line under a record explaining a failure or a pending retry.
 class SyncStatusCaption extends StatelessWidget {
+  /// Creates the caption for [state].
   const SyncStatusCaption({required this.state, super.key});
+
+  /// The record's derived sync state.
   final RecordSyncState state;
 
   @override

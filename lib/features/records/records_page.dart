@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:field_app/app/providers.dart';
 import 'package:field_app/app/routes.dart';
+import 'package:field_app/core/ui/motion.dart';
 import 'package:field_app/data/db/app_database.dart';
 import 'package:field_app/data/repositories/record_list_repository.dart';
 import 'package:field_app/domain/form_definition.dart';
@@ -13,19 +15,19 @@ import 'package:go_router/go_router.dart';
 
 /// The records of one form, each with its own sync status.
 class RecordsPage extends ConsumerWidget {
+  /// Creates the page for [formId].
   const RecordsPage({required this.formId, super.key});
+
+  /// The form whose records are listed.
   final String formId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<FieldForm?> formAsync = ref.watch(formProvider(formId));
-    final AsyncValue<List<RecordListItem>> itemsAsync = ref.watch(
-      recordItemsProvider(formId),
-    );
-    final FieldForm? form = formAsync.maybeWhen(
-      data: (FieldForm? f) => f,
-      orElse: () => null,
-    );
+    final AsyncValue<List<RecordListItem>> itemsAsync =
+        ref.watch(recordItemsProvider(formId));
+    final FieldForm? form =
+        formAsync.maybeWhen(data: (FieldForm? f) => f, orElse: () => null);
     final bool formMissing = formAsync.maybeWhen(
       data: (FieldForm? f) => f == null,
       orElse: () => false,
@@ -53,8 +55,7 @@ class RecordsPage extends ConsumerWidget {
                   return const EmptyState(
                     icon: Icons.edit_note,
                     title: 'No records yet',
-                    message:
-                        'Tap New record to collect your first one. '
+                    message: 'Tap New record to collect your first one. '
                         'It saves instantly, even offline.',
                   );
                 }
@@ -64,22 +65,26 @@ class RecordsPage extends ConsumerWidget {
                       const Divider(height: 1),
                   itemBuilder: (BuildContext context, int index) {
                     final RecordListItem item = items[index];
-                    return _RecordTile(
-                      item: item,
-                      title: recordTitle(
-                        specs,
-                        decodeRecordData(item.record.dataJson),
-                      ),
-                      onOpen: () => unawaited(
-                        context.push<void>(
-                          AppRoutes.record(formId, item.record.id),
+                    return SpringIn(
+                      key: ValueKey<String>(item.record.id),
+                      delay: Duration(milliseconds: 24 * math.min(index, 8)),
+                      child: _RecordTile(
+                        item: item,
+                        title: recordTitle(
+                          specs,
+                          decodeRecordData(item.record.dataJson),
                         ),
+                        onOpen: () => unawaited(
+                          context.push<void>(
+                            AppRoutes.record(formId, item.record.id),
+                          ),
+                        ),
+                        onRetry: () => unawaited(
+                          ref.read(retryRecordSyncProvider)(item.record.id),
+                        ),
+                        onDelete: () =>
+                            unawaited(_delete(context, ref, item.record.id)),
                       ),
-                      onRetry: () => unawaited(
-                        ref.read(retryRecordSyncProvider)(item.record.id),
-                      ),
-                      onDelete: () =>
-                          unawaited(_delete(context, ref, item.record.id)),
                     );
                   },
                 );
@@ -104,8 +109,9 @@ class RecordsPage extends ConsumerWidget {
     final repository = ref.read(recordRepositoryProvider);
     await repository.deleteRecord(recordId);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Record deleted')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Record deleted')),
+    );
   }
 }
 
@@ -149,8 +155,8 @@ class _RecordTile extends StatelessWidget {
             },
             itemBuilder: (BuildContext context) =>
                 const <PopupMenuEntry<String>>[
-                  PopupMenuItem<String>(value: 'delete', child: Text('Delete')),
-                ],
+              PopupMenuItem<String>(value: 'delete', child: Text('Delete')),
+            ],
           ),
         ],
       ),

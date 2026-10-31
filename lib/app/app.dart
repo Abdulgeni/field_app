@@ -5,9 +5,12 @@ import 'package:field_app/app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Root widget. Owns theming, routing and both sync hosts so
-/// feature code only adds routes and never touches app-level config.
+/// The largest text scale the layouts are designed and tested for.
+const double maxTextScale = 2.0;
+
+/// Root widget. Owns theming, routing and both sync hosts.
 class FieldApp extends ConsumerWidget {
+  /// Creates the root app widget.
   const FieldApp({super.key});
 
   @override
@@ -18,8 +21,12 @@ class FieldApp extends ConsumerWidget {
       themeMode: ThemeMode.system,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      builder: (BuildContext context, Widget? child) => SyncHost(
-        child: BackgroundSyncHost(child: child ?? const SizedBox.shrink()),
+      builder: (BuildContext context, Widget? child) =>
+          MediaQuery.withClampedTextScaling(
+        maxScaleFactor: maxTextScale,
+        child: SyncHost(
+          child: BackgroundSyncHost(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }

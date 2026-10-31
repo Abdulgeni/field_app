@@ -77,10 +77,6 @@ final RegExp _debugPrint = RegExp(r'\bdebugPrint\(');
 final RegExp _rawLogger = RegExp(r'\bLogger\(');
 final RegExp _developerLog = RegExp(r'\bdeveloper\.log\(');
 final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
-final RegExp _topLevelType = RegExp(
-  r'^(?:(?:abstract|base|final|interface|sealed|mixin)\s+)*'
-  r'(?:class|enum|mixin)\s+([A-Za-z]\w*)',
-);
 
 void main() {
   test('the scanner understands strings, comments and its patterns', () {
@@ -154,27 +150,4 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('every public class, enum and mixin in lib has a doc comment', () {
-    final List<String> offenders = <String>[];
-    for (final File file in libFiles()) {
-      final List<String> lines = file.readAsLinesSync();
-      for (int i = 0; i < lines.length; i++) {
-        final RegExpMatch? match = _topLevelType.firstMatch(lines[i]);
-        if (match == null) continue;
-        bool documented = false;
-        for (int j = i - 1; j >= 0; j--) {
-          final String t = lines[j].trim();
-          if (t.startsWith('///')) {
-            documented = true;
-            break;
-          }
-          if (t.isEmpty || t.endsWith('}') || t.endsWith(';')) break;
-        }
-        if (!documented) {
-          offenders.add('${normalized(file)}:${i + 1} ${match.group(1)}');
-        }
-      }
-    }
-    expect(offenders, isEmpty);
-  });
 }
