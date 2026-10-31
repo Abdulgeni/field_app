@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// Placeholder rows shown while a list loads.
 class SkeletonList extends StatelessWidget {
   const SkeletonList({this.count = 5, super.key});
   final int count;
@@ -57,6 +58,7 @@ class _Bar extends StatelessWidget {
   }
 }
 
+/// A calm empty state: icon, title, explanation and optional action.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     required this.icon,

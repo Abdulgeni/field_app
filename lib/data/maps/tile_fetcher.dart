@@ -1,10 +1,12 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+/// Result of fetching one tile. Expected failures are values.
 sealed class TileFetchResult {
   const TileFetchResult();
 }
 
+/// The tile image.
 final class TileBytes extends TileFetchResult {
   const TileBytes(this.bytes);
   final Uint8List bytes;
@@ -15,12 +17,14 @@ final class TileMissing extends TileFetchResult {
   const TileMissing();
 }
 
+/// The fetch failed.
 final class TileFailure extends TileFetchResult {
   const TileFailure({required this.retryable, this.reason = ''});
   final bool retryable;
   final String reason;
 }
 
+/// Downloads single tiles. An interface so tests need no network.
 abstract interface class TileFetcher {
   Future<TileFetchResult> fetch(Uri uri);
 }

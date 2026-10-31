@@ -6,6 +6,8 @@ import 'package:field_app/features/review/review_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// Shows a field's human label (taken from its form), falling back to
+/// the raw key when the record or form cannot be found.
 class FieldNameText extends ConsumerWidget {
   const FieldNameText({
     required this.entityType,

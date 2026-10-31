@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+/// Decodes [source] as a JSON object. Throws a [FormatException] whose
+/// message never contains the input, because the input may be user data
+/// and exception text can end up in logs.
 Map<String, Object?> decodeJsonObject(String source) {
   final Object? decoded;
   try {
@@ -7,12 +10,13 @@ Map<String, Object?> decodeJsonObject(String source) {
   } on FormatException {
     throw const FormatException('value is not valid JSON');
   }
-  if (decoded is! Map<String, dynamic>) {
+  if (decoded is! Map<Object?, Object?>) {
     throw const FormatException('value is not a JSON object');
   }
   return Map<String, Object?>.from(decoded);
 }
 
+/// Deep equality for decoded JSON values (maps, lists and scalars).
 bool jsonValuesEqual(Object? a, Object? b) {
   if (a is Map<Object?, Object?> && b is Map<Object?, Object?>) {
     if (a.length != b.length) return false;
@@ -32,6 +36,9 @@ bool jsonValuesEqual(Object? a, Object? b) {
   return a == b;
 }
 
+/// Returns the entries of [updated] that differ from [current]. A key
+/// missing from [current] counts as changed. Removing a field is
+/// expressed by setting it to an explicit null in [updated].
 Map<String, Object?> changedFields(
   Map<String, Object?> current,
   Map<String, Object?> updated,

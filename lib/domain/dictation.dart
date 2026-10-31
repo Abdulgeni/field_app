@@ -1,5 +1,6 @@
 const int maxDraftChars = 2000;
 
+/// Why dictation could not produce a draft.
 enum SpeechFailureKind {
   unavailable,
   permissionDenied,

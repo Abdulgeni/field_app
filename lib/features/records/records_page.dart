@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+/// The records of one form, each with its own sync status.
 class RecordsPage extends ConsumerWidget {
   const RecordsPage({required this.formId, super.key});
   final String formId;

@@ -6,6 +6,7 @@ import 'package:field_app/data/maps/tile_downloader.dart';
 import 'package:field_app/domain/geo.dart';
 import 'package:field_app/domain/tile_source.dart';
 
+/// A finished download run and the region it belongs to.
 final class RegionDownloadResult {
   const RegionDownloadResult({required this.regionId, required this.result});
   final String regionId;

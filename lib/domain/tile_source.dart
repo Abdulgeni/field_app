@@ -31,6 +31,7 @@ bool isBlockedForOffline(String host) {
   return false;
 }
 
+/// Thrown when a tile source is configured incorrectly.
 final class TileSourceException implements Exception {
   const TileSourceException(this.problems);
   final List<String> problems;
@@ -38,6 +39,7 @@ final class TileSourceException implements Exception {
   String toString() => 'TileSourceException: ${problems.join('; ')}';
 }
 
+/// Thrown when downloading a source for offline use is not allowed.
 final class OfflinePolicyViolation implements Exception {
   const OfflinePolicyViolation(this.reason);
   final String reason;

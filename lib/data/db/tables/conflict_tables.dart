@@ -7,6 +7,7 @@ import 'package:field_app/data/db/enums.dart';
   name: 'idx_conflict_entity',
   columns: <Symbol>{#entityType, #entityId, #fieldName},
 )
+/// Permanent record of values that lost a conflict. Insert-only.
 class ConflictHistories extends Table {
   TextColumn get id => text()();
   TextColumn get entityType => textEnum<EntityType>()();
@@ -33,6 +34,7 @@ class ConflictHistories extends Table {
   name: 'idx_review_entity',
   columns: <Symbol>{#entityType, #entityId},
 )
+/// A same-field collision waiting for a person to decide.
 class ManualReviewItems extends Table {
   TextColumn get id => text()();
   TextColumn get entityType => textEnum<EntityType>()();

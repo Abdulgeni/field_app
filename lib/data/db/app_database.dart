@@ -21,9 +21,19 @@ part 'app_database.g.dart';
     MediaAssets,
   ],
 )
+/// The app's single Drift database (encrypted at rest on device).
+///
+/// The sole source of truth: all UI reads come from reactive
+/// `watch()` queries on this class.
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
   AppDatabase.inMemory() : super(NativeDatabase.memory());
+
+  /// How long a connection waits for another connection's write lock.
+  /// The background sync isolate and the app use separate connections to
+  /// the same file; without this, one could fail immediately with
+  /// "database is locked", even a user's save.
+  static const int busyTimeoutMs = 5000;
 
   @override
   int get schemaVersion => 2;
@@ -39,6 +49,8 @@ class AppDatabase extends _$AppDatabase {
     },
     beforeOpen: (OpeningDetails details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+          await customStatement(
+              'PRAGMA busy_timeout = $busyTimeoutMs');
     },
   );
 

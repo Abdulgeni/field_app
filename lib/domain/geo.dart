@@ -5,6 +5,9 @@ const int maxSupportedZoom = 22;
 const int averageTileBytes = 20 * 1024;
 const int defaultMaxTilesPerRegion = 5000;
 
+/// A point on Earth.
+///
+/// Contains location data: never log it, no revealing toString.
 final class GeoPoint {
   GeoPoint(this.lat, this.lng) {
     if (!lat.isFinite || lat < -90 || lat > 90) {
@@ -33,6 +36,7 @@ double _checkLng(double value) {
   return value;
 }
 
+/// A rectangle on the map.
 final class GeoBounds {
   GeoBounds({
     required double south,
@@ -75,6 +79,7 @@ final class GeoBounds {
   GeoPoint get center => GeoPoint((south + north) / 2, (west + east) / 2);
 }
 
+/// One map tile: zoom, column and XYZ row.
 final class TileCoord {
   const TileCoord(this.z, this.x, this.y);
   final int z;
@@ -144,6 +149,7 @@ Iterable<TileCoord> tilesFor(
   }
 }
 
+/// Thrown when a region would need more tiles than allowed.
 final class TooManyTilesException implements Exception {
   const TooManyTilesException(this.tileCount, this.maxTiles);
   final int tileCount;
@@ -152,6 +158,7 @@ final class TooManyTilesException implements Exception {
   String toString() => 'TooManyTilesException: $tileCount > $maxTiles tiles';
 }
 
+/// A validated download plan: bounds, zoom range and tile count.
 final class RegionPlan {
   RegionPlan._(this.bounds, this.minZoom, this.maxZoom, this.tileCount);
 

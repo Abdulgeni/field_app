@@ -8,6 +8,7 @@ import 'package:field_app/sync/triggers/sync_lifecycle_observer.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// Runs the sync engine for as long as the app UI is alive.
 class SyncHost extends ConsumerStatefulWidget {
   const SyncHost({required this.child, super.key});
   final Widget child;

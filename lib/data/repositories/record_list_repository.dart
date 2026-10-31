@@ -4,12 +4,14 @@ import 'package:field_app/data/db/app_database.dart';
 import 'package:field_app/data/db/enums.dart';
 import 'package:field_app/domain/record_sync_status.dart';
 
+/// A record together with its derived sync state.
 final class RecordListItem {
   const RecordListItem({required this.record, required this.sync});
   final FieldRecord record;
   final RecordSyncState sync;
 }
 
+/// Read-only, reactive view of a form's records with sync state.
 final class RecordListRepository {
   RecordListRepository({required AppDatabase db}) : _db = db;
   final AppDatabase _db;

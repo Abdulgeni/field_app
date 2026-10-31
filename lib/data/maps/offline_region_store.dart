@@ -11,6 +11,7 @@ Future<Directory> defaultMapsDirectory() async {
   return Directory(p.join(base.path, 'maps'));
 }
 
+/// A downloaded (or partly downloaded) map area.
 final class OfflineRegion {
   const OfflineRegion({
     required this.id,
@@ -41,6 +42,7 @@ final class OfflineRegion {
   final DateTime? createdAt;
 }
 
+/// Manages the .mbtiles files on disk, one per region.
 final class OfflineRegionStore {
   OfflineRegionStore({required Future<Directory> Function() root})
       : _root = root;

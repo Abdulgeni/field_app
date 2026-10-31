@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+/// The home screen: the list of forms, and a way to create one.
 class FormsPage extends ConsumerWidget {
   const FormsPage({super.key});
 

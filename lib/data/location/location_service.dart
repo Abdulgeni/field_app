@@ -1,7 +1,8 @@
+/// What the user has allowed for location access.
 enum LocationAccess { granted, denied, deniedForever }
 
-typedef DeviceFix = ({double lat, double lng, double accuracy});
-
+/// The platform's location API, behind an interface so the permission
+/// logic is testable and no plugin type leaks into the app.
 abstract interface class LocationGateway {
   Future<bool> isServiceEnabled();
   Future<LocationAccess> checkAccess();
@@ -10,10 +11,15 @@ abstract interface class LocationGateway {
   Future<bool> openAppSettings();
 }
 
+/// A raw position from the device.
+typedef DeviceFix = ({double lat, double lng, double accuracy});
+
+/// Outcome of asking for the current location.
 sealed class LocationResult {
   const LocationResult();
 }
 
+/// A position was obtained. Contains location data: never log it.
 final class LocationFix extends LocationResult {
   const LocationFix({
     required this.lat,
@@ -25,15 +31,18 @@ final class LocationFix extends LocationResult {
   final double accuracyMeters;
 }
 
+/// The user has not allowed location access.
 final class LocationDenied extends LocationResult {
   const LocationDenied({required this.permanent});
   final bool permanent;
 }
 
+/// Location services are switched off on the device.
 final class LocationServiceOff extends LocationResult {
   const LocationServiceOff();
 }
 
+/// No position could be obtained.
 final class LocationUnavailable extends LocationResult {
   const LocationUnavailable();
 }

@@ -249,6 +249,7 @@ final class SyncCoordinator {
   void _applySummary(DrainSummary summary) {
     switch (summary.stop) {
       case DrainStop.queueEmpty:
+      case DrainStop.limitReached:
         _wakeTask?.cancel();
         _wakeTask = null;
       case DrainStop.backoffPending:

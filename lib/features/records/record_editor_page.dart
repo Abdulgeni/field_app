@@ -1,16 +1,20 @@
 import 'dart:async';
 
 import 'package:field_app/app/providers.dart';
+import 'package:field_app/app/speech_providers.dart';
 import 'package:field_app/data/db/app_database.dart';
 import 'package:field_app/data/repositories/record_repository.dart';
 import 'package:field_app/data/repositories/repository_exceptions.dart';
+import 'package:field_app/domain/dictation.dart';
 import 'package:field_app/domain/form_definition.dart';
 import 'package:field_app/features/common/skeleton.dart';
+import 'package:field_app/features/dictation/dictation_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+/// Creates or edits one record, with text fields taken from its form.
 class RecordEditorPage extends ConsumerWidget {
   const RecordEditorPage({required this.formId, this.recordId, super.key});
   final String formId;
@@ -20,9 +24,8 @@ class RecordEditorPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final String? id = recordId;
     final AsyncValue<FieldForm?> formAsync = ref.watch(formProvider(formId));
-    final AsyncValue<FieldRecord?>? recordAsync = id == null
-        ? null
-        : ref.watch(recordProvider(id));
+    final AsyncValue<FieldRecord?>? recordAsync =
+        id == null ? null : ref.watch(recordProvider(id));
     return formAsync.when(
       loading: () =>
           const _Shell(title: 'Record', body: SkeletonList(count: 3)),
@@ -37,9 +40,7 @@ class RecordEditorPage extends ConsumerWidget {
       data: (FieldForm? form) {
         if (form == null) {
           return const _Shell(
-            title: 'Record',
-            body: _NotFound('Form not found'),
-          );
+              title: 'Record', body: _NotFound('Form not found'));
         }
         final List<FormFieldSpec> specs = parseFormFields(form.definitionJson);
         if (recordAsync == null) {
@@ -59,9 +60,7 @@ class RecordEditorPage extends ConsumerWidget {
           data: (FieldRecord? record) {
             if (record == null) {
               return const _Shell(
-                title: 'Record',
-                body: _NotFound('Record not found'),
-              );
+                  title: 'Record', body: _NotFound('Record not found'));
             }
             return _EditorForm(
               key: ValueKey<String>(record.id),
@@ -83,10 +82,7 @@ class _Shell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: body,
-    );
+    return Scaffold(appBar: AppBar(title: Text(title)), body: body);
   }
 }
 
@@ -151,6 +147,27 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
+  Future<void> _dictate(FormFieldSpec spec) async {
+    final TextEditingController? controller = _controllers[spec.key];
+    if (controller == null) return;
+    final DictationResult? result = await showDictationSheet(
+      context: context,
+      gateway: ref.read(speechGatewayProvider),
+      fieldLabel: spec.label,
+      existingText: controller.text,
+    );
+    if (result == null || !mounted) return;
+    final String merged = mergeDraft(
+      existing: controller.text,
+      draft: result.text,
+      mode: result.mode,
+    );
+    controller.value = TextEditingValue(
+      text: merged,
+      selection: TextSelection.collapsed(offset: merged.length),
+    );
+  }
+
   Future<void> _save() async {
     final Map<String, String> texts = <String, String>{
       for (final MapEntry<String, TextEditingController> entry
@@ -161,10 +178,8 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     final RecordRepository repository = ref.read(recordRepositoryProvider);
     try {
       if (record == null) {
-        final Map<String, Object?> fields = fieldsForCreate(
-          widget.specs,
-          texts,
-        );
+        final Map<String, Object?> fields =
+            fieldsForCreate(widget.specs, texts);
         if (fields.isEmpty) {
           _message('Enter at least one value');
           return;
@@ -191,6 +206,7 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
   @override
   Widget build(BuildContext context) {
     final bool isNew = widget.record == null;
+    final bool dictation = ref.watch(dictationEnabledProvider);
     return Scaffold(
       appBar: AppBar(
         title: Text(isNew ? 'New record' : 'Edit record'),
@@ -221,6 +237,13 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
                       decoration: InputDecoration(
                         labelText: spec.label,
                         border: const OutlineInputBorder(),
+                        suffixIcon: dictation
+                            ? IconButton(
+                                tooltip: 'Dictate ${spec.label}',
+                                icon: const Icon(Icons.mic_none),
+                                onPressed: () => unawaited(_dictate(spec)),
+                              )
+                            : null,
                       ),
                     ),
                   ),

@@ -1,6 +1,8 @@
 import 'package:field_app/domain/record_sync_status.dart';
 import 'package:flutter/material.dart';
 
+/// Per-record sync status: pending dot, syncing ring, synced check,
+/// or a failed chip that retries.
 class SyncStatusIndicator extends StatelessWidget {
   const SyncStatusIndicator({
     required this.state,

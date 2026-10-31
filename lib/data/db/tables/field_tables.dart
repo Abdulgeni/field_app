@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:field_app/data/db/converters.dart';
 
 @DataClassName('FieldForm')
+/// A form definition (the fields a collector fills in).
 class FieldForms extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
@@ -22,6 +23,7 @@ class FieldForms extends Table {
 
 @DataClassName('FieldRecord')
 @TableIndex(name: 'idx_records_form', columns: <Symbol>{#formId, #deletedAt})
+/// A collected record filled in against a [FieldForms] definition.
 class FieldRecords extends Table {
   TextColumn get id => text()();
   TextColumn get formId => text().references(FieldForms, #id)();

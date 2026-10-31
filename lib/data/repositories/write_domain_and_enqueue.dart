@@ -7,6 +7,7 @@ import 'package:field_app/core/ids/id_generator.dart';
 import 'package:field_app/data/db/app_database.dart';
 import 'package:field_app/data/db/enums.dart';
 
+/// Who and what made a change, copied onto every outbox row.
 final class Provenance {
   const Provenance({
     required this.deviceId,
@@ -20,6 +21,7 @@ final class Provenance {
 
 typedef ProvenanceSource = Provenance Function();
 
+/// Description of the outbox row that must accompany a domain write.
 final class OutboxDraft {
   const OutboxDraft({
     required this.entityType,
@@ -35,18 +37,22 @@ final class OutboxDraft {
   final int? baseServerVersion;
 }
 
+/// What a domain write returns: its result plus the outbox row that
+/// must be committed with it.
 final class DomainChange<T> {
   const DomainChange({required this.result, required this.outbox});
   final T result;
   final OutboxDraft outbox;
 }
 
+/// Thrown from a write body to say nothing changed.
 final class NothingToWrite implements Exception {
   const NothingToWrite();
   @override
   String toString() => 'NothingToWrite';
 }
 
+/// The single path from a local domain write to the outbox.
 final class OutboxWriter {
   OutboxWriter({
     required AppDatabase db,

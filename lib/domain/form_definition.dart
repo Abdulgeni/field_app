@@ -5,6 +5,7 @@ import 'package:field_app/domain/json_fields.dart';
 const int maxFormFields = 50;
 const String untitledRecord = 'Untitled record';
 
+/// One text field of a form: a stable key and a human label.
 final class FormFieldSpec {
   const FormFieldSpec({required this.key, required this.label});
   final String key;

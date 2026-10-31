@@ -8,7 +8,13 @@ import 'package:field_app/data/remote/sync_api.dart';
 import 'package:field_app/sync/backoff.dart';
 import 'package:field_app/sync/outbox_store.dart';
 
-enum DrainStop { queueEmpty, backoffPending, retryableFailure, persistFailure }
+enum DrainStop {
+  queueEmpty,
+  backoffPending,
+  retryableFailure,
+  persistFailure,
+  limitReached,
+}
 
 final class DrainSummary {
   const DrainSummary({
@@ -40,25 +46,43 @@ class _PassResult {
   final DateTime? nextAttemptAt;
 }
 
+/// Sends outbox ops to the server, one at a time, in `seq` order.
+///
+/// Single flight; strict order; ack only after the server version is
+/// persisted; retryable failures stop the pass; dead ops never block;
+/// optional per-drain limit for battery-aware background runs.
 final class OutboxDrainer {
   OutboxDrainer({
-    required this._store,
-    required this._api,
-    required this._clock,
-    required this._random,
-    this._policy = const BackoffPolicy(),
-  });
+    required OutboxStore store,
+    required SyncApi api,
+    required Clock clock,
+    required Random random,
+    BackoffPolicy policy = const BackoffPolicy(),
+    int? maxOpsPerDrain,
+  })  : _store = store,
+        _api = api,
+        _clock = clock,
+        _random = random,
+        _policy = policy,
+        _maxOps = maxOpsPerDrain {
+    final int? limit = maxOpsPerDrain;
+    if (limit != null && limit < 1) {
+      throw ArgumentError('maxOpsPerDrain must be at least 1');
+    }
+  }
 
   final OutboxStore _store;
   final SyncApi _api;
   final Clock _clock;
   final Random _random;
   final BackoffPolicy _policy;
+  final int? _maxOps;
   final AppLogger _log = AppLogger('sync');
 
   Future<DrainSummary>? _running;
   bool _rerun = false;
   int _loopsStarted = 0;
+  int _handled = 0;
 
   int get loopsStarted => _loopsStarted;
 
@@ -74,6 +98,8 @@ final class OutboxDrainer {
     return loop;
   }
 
+  /// Resets ops left inflight by a dead process; returns how many. Only
+  /// call from the foreground app: a background run must never call this.
   Future<int> recoverAfterCrash() async {
     if (_running != null) {
       throw StateError('cannot recover while a drain is running');
@@ -94,6 +120,7 @@ final class OutboxDrainer {
     int retries = 0;
     DrainStop stop = DrainStop.queueEmpty;
     DateTime? next;
+    _handled = 0;
     try {
       do {
         _rerun = false;
@@ -119,7 +146,7 @@ final class OutboxDrainer {
   Future<_PassResult> _pass() async {
     int acked = 0;
     int dead = 0;
-    const int retries = 0;
+    int retries = 0;
     while (true) {
       final OutboxOp? op = await _store.nextPending();
       if (op == null) {
@@ -127,11 +154,15 @@ final class OutboxDrainer {
       }
       final DateTime? due = op.nextAttemptAt;
       if (due != null && due.isAfter(_clock.now())) {
-        return _PassResult(acked, dead, retries, DrainStop.backoffPending, due);
+        return _PassResult(
+            acked, dead, retries, DrainStop.backoffPending, due);
       }
-      if (!await _store.markInflight(op)) {
-        continue;
+      final int? limit = _maxOps;
+      if (limit != null && _handled >= limit) {
+        return _PassResult(acked, dead, retries, DrainStop.limitReached, null);
       }
+      if (!await _store.markInflight(op)) continue;
+      _handled++;
       final int attempt = op.attemptCount + 1;
       final Map<String, Object?> fields = <String, Object?>{
         'opId': op.opId,
@@ -149,21 +180,20 @@ final class OutboxDrainer {
               'ack could not be persisted: ${error.runtimeType}',
               fields: fields,
             );
-            final DateTime retryAt = _clock.now().add(
+            final DateTime persistRetryAt = _clock.now().add(
               computeBackoff(
                 attemptCount: attempt,
                 policy: _policy,
                 random: _random,
               ),
             );
-            await _tryScheduleRetry(op, retryAt, 'could not record ack');
-            return _PassResult(
-              acked,
-              dead,
-              retries + 1,
-              DrainStop.persistFailure,
-              retryAt,
+            await _tryScheduleRetry(
+              op,
+              persistRetryAt,
+              'could not record the server acknowledgement',
             );
+            return _PassResult(acked, dead, retries + 1,
+                DrainStop.persistFailure, persistRetryAt);
           }
           acked++;
           _log.info('op acknowledged', fields: fields);
@@ -198,13 +228,8 @@ final class OutboxDrainer {
               'durationMs': delay.inMilliseconds,
             },
           );
-          return _PassResult(
-            acked,
-            dead,
-            retries + 1,
-            DrainStop.retryableFailure,
-            retryAt,
-          );
+          return _PassResult(acked, dead, retries + 1,
+              DrainStop.retryableFailure, retryAt);
       }
     }
   }
@@ -218,10 +243,7 @@ final class OutboxDrainer {
   }
 
   Future<void> _tryScheduleRetry(
-    OutboxOp op,
-    DateTime nextAttemptAt,
-    String reason,
-  ) async {
+      OutboxOp op, DateTime nextAttemptAt, String reason) async {
     try {
       await _store.scheduleRetry(
         op,
@@ -233,27 +255,32 @@ final class OutboxDrainer {
     }
   }
 
-  PushRequest _toRequest(OutboxOp op) => PushRequest(
-    opId: op.opId,
-    entityType: op.entityType,
-    entityId: op.entityId,
-    opType: op.opType,
-    payload: op.payload,
-    baseServerVersion: op.baseServerVersion,
-    clientTs: op.clientTs,
-    deviceId: op.deviceId,
-    userId: op.userId,
-    appVersion: op.appVersion,
-  );
-
-  String _rejectionReason(PushRejected r) {
-    final String t = r.reason.trim();
-    return t.isEmpty ? 'HTTP ${r.statusCode}' : 'HTTP ${r.statusCode}: $t';
+  PushRequest _toRequest(OutboxOp op) {
+    return PushRequest(
+      opId: op.opId,
+      entityType: op.entityType,
+      entityId: op.entityId,
+      opType: op.opType,
+      payload: op.payload,
+      baseServerVersion: op.baseServerVersion,
+      clientTs: op.clientTs,
+      deviceId: op.deviceId,
+      userId: op.userId,
+      appVersion: op.appVersion,
+    );
   }
 
-  String _retryReason(PushRetryLater r) {
-    final String t = r.reason.trim();
-    if (t.isNotEmpty) return t;
-    return r.statusCode == null ? 'network error' : 'HTTP ${r.statusCode}';
+  String _rejectionReason(PushRejected rejected) {
+    final String text = rejected.reason.trim();
+    return text.isEmpty
+        ? 'HTTP ${rejected.statusCode}'
+        : 'HTTP ${rejected.statusCode}: $text';
+  }
+
+  String _retryReason(PushRetryLater retry) {
+    final String text = retry.reason.trim();
+    if (text.isNotEmpty) return text;
+    final int? code = retry.statusCode;
+    return code == null ? 'network error' : 'HTTP $code';
   }
 }

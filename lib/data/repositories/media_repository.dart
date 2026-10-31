@@ -8,6 +8,7 @@ import 'package:field_app/data/media/media_file_store.dart';
 import 'package:field_app/data/repositories/repository_exceptions.dart';
 import 'package:field_app/domain/image_format.dart';
 
+/// Thrown when a compressed photo is still bigger than the limit.
 final class MediaTooLargeException implements Exception {
   const MediaTooLargeException(this.byteSize, this.maxBytes);
   final int byteSize;

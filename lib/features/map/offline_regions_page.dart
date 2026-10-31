@@ -15,6 +15,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const int regionMinZoom = 10;
 
+/// The offline map areas: what is downloaded, how big, and whether
+/// complete, with a way to download/resume/delete.
 class OfflineRegionsPage extends ConsumerStatefulWidget {
   const OfflineRegionsPage({super.key});
 

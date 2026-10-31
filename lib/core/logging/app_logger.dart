@@ -4,6 +4,10 @@ import 'dart:developer' as developer;
 import 'package:field_app/core/logging/redactor.dart';
 import 'package:logging/logging.dart';
 
+/// The only logging API the app's code should use.
+///
+/// Redacts structured fields and messages at the call site; a second
+/// pass at the root sink catches anything that slips through.
 final class AppLogger {
   AppLogger(String name, {Redactor? redactor})
     : _logger = Logger(name),
@@ -59,6 +63,10 @@ final class AppLogger {
   }
 }
 
+/// One-time logging setup: level, single sink, final redaction pass.
+///
+/// Exists so there is exactly one place where log records leave the
+/// process, which makes the 'no PII in logs' rule auditable.
 abstract final class AppLogging {
   static StreamSubscription<LogRecord> install({
     Level level = Level.INFO,

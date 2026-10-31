@@ -25,21 +25,25 @@ final class MediaUploadRequest {
   String toString() => 'MediaUploadRequest(mediaId: $mediaId)';
 }
 
+/// Result of one upload. Expected failures are values.
 sealed class MediaOutcome {
   const MediaOutcome();
 }
 
+/// The server stored the file (or recognised a repeat of it).
 final class MediaUploaded extends MediaOutcome {
   const MediaUploaded({required this.serverMediaId});
   final String serverMediaId;
 }
 
+/// The server permanently refused the file (a 4xx other than 408/429).
 final class MediaRejected extends MediaOutcome {
   const MediaRejected({required this.statusCode, this.reason = ''});
   final int statusCode;
   final String reason;
 }
 
+/// The upload may succeed later.
 final class MediaRetryLater extends MediaOutcome {
   const MediaRetryLater({this.reason = '', this.statusCode, this.retryAfter});
   final String reason;
@@ -47,6 +51,7 @@ final class MediaRetryLater extends MediaOutcome {
   final Duration? retryAfter;
 }
 
+/// The media half of the server API (POST /v1/media, resumable).
 abstract interface class MediaApi {
   Future<MediaOutcome> upload(MediaUploadRequest request);
 }

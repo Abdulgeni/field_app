@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:field_app/domain/image_format.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 
+/// A compressed photo ready to be stored.
 final class CompressedImage {
   const CompressedImage({required this.bytes, required this.mimeType});
   final Uint8List bytes;

@@ -5,17 +5,20 @@ sealed class SpeechEvent {
   const SpeechEvent();
 }
 
+/// Recognised text so far.
 final class SpeechHeard extends SpeechEvent {
   const SpeechHeard(this.text, {required this.isFinal});
   final String text;
   final bool isFinal;
 }
 
+/// The session failed.
 final class SpeechFailed extends SpeechEvent {
   const SpeechFailed(this.kind);
   final SpeechFailureKind kind;
 }
 
+/// The session is over.
 final class SpeechEnded extends SpeechEvent {
   const SpeechEnded();
 }

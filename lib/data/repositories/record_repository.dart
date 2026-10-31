@@ -10,6 +10,7 @@ import 'package:field_app/data/repositories/repository_exceptions.dart';
 import 'package:field_app/data/repositories/write_domain_and_enqueue.dart';
 import 'package:field_app/domain/json_fields.dart';
 
+/// Reads and writes collected records.
 final class RecordRepository {
   RecordRepository({
     required AppDatabase db,

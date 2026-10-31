@@ -6,6 +6,7 @@ import 'package:field_app/features/review/review_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// Every value that lost a conflict, kept forever.
 class ConflictHistoryPage extends ConsumerWidget {
   const ConflictHistoryPage({super.key});
 

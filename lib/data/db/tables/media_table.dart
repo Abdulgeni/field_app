@@ -9,6 +9,7 @@ import 'package:field_app/data/db/tables/field_tables.dart';
   columns: <Symbol>{#status, #nextAttemptAt},
 )
 @TableIndex(name: 'idx_media_record', columns: <Symbol>{#recordId})
+/// A photo attached to a record, with its own upload state.
 class MediaAssets extends Table {
   TextColumn get id => text()();
   TextColumn get recordId => text().references(FieldRecords, #id)();

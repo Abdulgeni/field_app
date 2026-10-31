@@ -11,6 +11,7 @@ import 'package:field_app/data/db/enums.dart';
   name: 'idx_outbox_entity',
   columns: <Symbol>{#entityType, #entityId},
 )
+/// The transactional outbox: one row per pending change to send.
 class OutboxOps extends Table {
   IntColumn get seq => integer().autoIncrement()();
   TextColumn get opId => text().unique()();

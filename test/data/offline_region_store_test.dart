@@ -5,7 +5,6 @@ import 'package:field_app/data/maps/offline_region_store.dart';
 import 'package:field_app/data/maps/region_download_service.dart';
 import 'package:field_app/data/maps/tile_downloader.dart';
 import 'package:field_app/data/maps/tile_fetcher.dart';
-import 'package:field_app/domain/geo.dart';
 import 'package:field_app/domain/tile_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 

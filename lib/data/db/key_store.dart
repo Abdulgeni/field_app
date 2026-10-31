@@ -22,6 +22,7 @@ String generateDatabaseKey({Random? random}) {
   return buffer.toString();
 }
 
+/// Production [KeyStore] backed by Keychain (iOS) / Keystore (Android).
 final class SecureKeyStore implements KeyStore {
   SecureKeyStore({FlutterSecureStorage? storage})
     : _storage =
@@ -54,6 +55,8 @@ final class SecureKeyStore implements KeyStore {
   Future<void> delete() => _storage.delete(key: _keyName);
 }
 
+/// In-memory [KeyStore] for tests. Never use in production:
+/// the key dies with the process.
 final class InMemoryKeyStore implements KeyStore {
   InMemoryKeyStore({String? initialKey}) : _key = initialKey;
   String? _key;

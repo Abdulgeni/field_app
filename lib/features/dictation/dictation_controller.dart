@@ -5,24 +5,29 @@ import 'package:field_app/data/speech/speech_gateway.dart';
 import 'package:field_app/domain/dictation.dart';
 import 'package:flutter/foundation.dart';
 
+/// The state of one dictation session.
 sealed class DictationState {
   const DictationState();
 }
 
+/// Nothing is happening.
 final class DictationIdle extends DictationState {
   const DictationIdle();
 }
 
+/// Listening; [partial] is the text recognised so far.
 final class DictationListening extends DictationState {
   const DictationListening(this.partial);
   final String partial;
 }
 
+/// A draft is ready for the user to confirm, edit or discard.
 final class DictationReview extends DictationState {
   const DictationReview(this.draft);
   final String draft;
 }
 
+/// Dictation could not produce a draft.
 final class DictationFailed extends DictationState {
   const DictationFailed(this.kind);
   final SpeechFailureKind kind;

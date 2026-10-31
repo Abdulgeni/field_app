@@ -3,12 +3,14 @@ import 'package:field_app/data/maps/tile_fetcher.dart';
 import 'package:field_app/domain/geo.dart';
 import 'package:field_app/domain/tile_source.dart';
 
+/// Lets the caller stop a download; tiles in flight finish.
 final class CancellationToken {
   bool _cancelled = false;
   bool get isCancelled => _cancelled;
   void cancel() => _cancelled = true;
 }
 
+/// Running totals of a download.
 final class DownloadProgress {
   const DownloadProgress({
     required this.total,
@@ -29,6 +31,7 @@ final class DownloadProgress {
 
 enum DownloadOutcome { complete, incomplete, cancelled }
 
+/// The result of one download run.
 final class DownloadResult {
   const DownloadResult({required this.outcome, required this.progress});
   final DownloadOutcome outcome;
