@@ -19,7 +19,14 @@ void main() {
     bounds = tinyBounds();
     total = countTiles(bounds, 14, 15);
   });
-  tearDown(() => writer.close());
+  tearDown(() {
+    // Close before the temp dir cleanup runs.
+    try {
+      writer.close();
+    } on Object {
+      // already closed
+    }
+  });
 
   TileDownloader downloader(
     FakeTileFetcher fetcher, {

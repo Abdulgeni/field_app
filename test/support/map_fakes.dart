@@ -44,10 +44,17 @@ final class FakeTileFetcher implements TileFetcher {
   }
 }
 
+/// Creates a temp folder for a test. Cleanup is best-effort: on Windows,
+/// a still-open SQLite handle makes `deleteSync` fail, and a leftover
+/// directory is harmless.
 Directory makeTempDir() {
   final Directory dir = Directory.systemTemp.createTempSync('field_app_maps_');
   addTearDown(() {
-    if (dir.existsSync()) dir.deleteSync(recursive: true);
+    try {
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    } on FileSystemException {
+      // Windows lock held by a still-open sqlite3 handle; ignore.
+    }
   });
   return dir;
 }
