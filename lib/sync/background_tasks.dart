@@ -24,7 +24,6 @@ import 'package:field_app/sync/triggers/reachability_probe.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:logging/logging.dart';
-import 'package:workmanager/workmanager.dart';
 
 const bool _demoRequested = bool.fromEnvironment('SYNC_DEMO');
 
