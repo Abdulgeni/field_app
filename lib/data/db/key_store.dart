@@ -28,6 +28,7 @@ final class SecureKeyStore implements KeyStore {
     : _storage =
           storage ??
           const FlutterSecureStorage(
+            aOptions: AndroidOptions(encryptedSharedPreferences: true),
             iOptions: IOSOptions(
               accessibility: KeychainAccessibility.first_unlock_this_device,
             ),
@@ -38,9 +39,13 @@ final class SecureKeyStore implements KeyStore {
 
   @override
   Future<String?> read() async {
-    final String? value = await _storage.read(key: _keyName);
-    if (value == null || !isValidDatabaseKey(value)) return null;
-    return value;
+    try {
+      final String? raw = await _storage.read(key: _keyName);
+      if (raw == null || raw.isEmpty) return null;
+      return raw;
+    } on Object {
+      return null;
+    }
   }
 
   @override
