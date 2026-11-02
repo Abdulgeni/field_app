@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
-import 'dart:ui' show DartPluginRegistrant;
 
 import 'package:field_app/core/clock/clock.dart';
 import 'package:field_app/core/ids/id_generator.dart';
@@ -22,8 +21,6 @@ import 'package:field_app/sync/pull_worker.dart';
 import 'package:field_app/sync/remote_applier.dart';
 import 'package:field_app/sync/triggers/reachability_probe.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
-import 'package:logging/logging.dart';
 
 const bool _demoRequested = bool.fromEnvironment('SYNC_DEMO');
 
@@ -78,9 +75,6 @@ typedef _Endpoints = ({
   ReachabilityProbe probe,
 });
 
-/// The seam for real server clients. Only debug builds started with
-/// SYNC_DEMO=true get an endpoint (the demo server); everything else
-/// returns null and background runs do nothing.
 _Endpoints? _endpoints() {
   if (kDebugMode && _demoRequested) {
     final DemoSyncApi demo =
@@ -131,23 +125,8 @@ Future<BackgroundSession?> openProductionSession() async {
   return BackgroundSession(run: runner.run, close: db.close);
 }
 
+/// Stub. Workmanager is disabled on this Flutter SDK; see STATE.md.
+/// Foreground sync via SyncHost is unaffected and remains the primary
+/// sync surface for the running app.
 @pragma('vm:entry-point')
-void backgroundCallbackDispatcher() {
-  Workmanager().executeTask((String task, Map<String, dynamic>? inputData) async {
-    DartPluginRegistrant.ensureInitialized();
-    WidgetsFlutterBinding.ensureInitialized();
-    final StreamSubscription<LogRecord> logs = AppLogging.install();
-    try {
-      return await executeBackgroundTask(
-        task: task,
-        openSession: openProductionSession,
-        scheduler: BackgroundScheduler(
-          client: const WorkmanagerClient(),
-          dispatcher: backgroundCallbackDispatcher,
-        ),
-      );
-    } finally {
-      await logs.cancel();
-    }
-  });
-}
+void backgroundCallbackDispatcher() {}
