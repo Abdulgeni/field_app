@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/services.dart';
 
 /// Where the database encryption key lives.
 abstract interface class KeyStore {
@@ -24,23 +24,16 @@ String generateDatabaseKey({Random? random}) {
 
 /// Production [KeyStore] backed by Keychain (iOS) / Keystore (Android).
 final class SecureKeyStore implements KeyStore {
-  SecureKeyStore({FlutterSecureStorage? storage})
-    : _storage =
-          storage ??
-          const FlutterSecureStorage(
-            aOptions: AndroidOptions(encryptedSharedPreferences: true),
-            iOptions: IOSOptions(
-              accessibility: KeychainAccessibility.first_unlock_this_device,
-            ),
-          );
+  SecureKeyStore({MethodChannel? channel})
+    : _channel = channel ?? const MethodChannel('field_app/keystore');
 
   static const String _keyName = 'field_app.db_key.v1';
-  final FlutterSecureStorage _storage;
+  final MethodChannel _channel;
 
   @override
   Future<String?> read() async {
     try {
-      final String? raw = await _storage.read(key: _keyName);
+      final String? raw = await _channel.invokeMethod<String>('read');
       if (raw == null || raw.isEmpty) return null;
       return raw;
     } on Object {
@@ -53,11 +46,13 @@ final class SecureKeyStore implements KeyStore {
     if (!isValidDatabaseKey(key)) {
       throw ArgumentError.value(key.length, 'key.length', 'malformed key');
     }
-    await _storage.write(key: _keyName, value: key);
+    await _channel.invokeMethod<void>('write', <String, Object?>{'value': key});
   }
 
   @override
-  Future<void> delete() => _storage.delete(key: _keyName);
+  Future<void> delete() async {
+    await _channel.invokeMethod<void>('delete');
+  }
 }
 
 /// In-memory [KeyStore] for tests. Never use in production:

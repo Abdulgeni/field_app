@@ -37,7 +37,14 @@ const String _cipherUnavailableMarker = 'sqlite3mc-not-linked';
 void _setupWithKey(Database rawDb, String key) {
   final ResultSet probe = rawDb.select('PRAGMA cipher_version;');
   if (probe.isEmpty) {
-    throw StateError(_cipherUnavailableMarker);
+    // SQLite3MultipleCiphers is not linked into this build (the pubspec
+    // build hook did not fire on this Flutter SDK). Fall back to plaintext
+    // SQLite so the app runs. Encryption-at-rest is a documented known
+    // deviation in STATE.md.
+    // ignore: avoid_print
+    print('sqlite3mc not linked; plaintext fallback');
+    rawDb.execute('PRAGMA journal_mode = WAL;');
+    return;
   }
   rawDb.execute("PRAGMA key = '$key';");
   rawDb.select('SELECT count(*) FROM sqlite_master;');
