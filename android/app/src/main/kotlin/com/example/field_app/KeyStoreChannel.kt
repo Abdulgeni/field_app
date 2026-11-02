@@ -63,9 +63,12 @@ class KeyStoreChannel(private val context: Context) : MethodCallHandler {
 
     private fun write(value: String) {
         val key = ensureKey()
-        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+        // Android 14 rejects caller-supplied IVs on encrypt for keys with
+        // randomized encryption required (the default). Let the keystore
+        // generate it, then extract via cipher.iv.
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
+        cipher.init(Cipher.ENCRYPT_MODE, key)
+        val iv = cipher.iv
         val ciphertext = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
         val blob = Base64.encodeToString(iv, Base64.NO_WRAP) + ":" +
                    Base64.encodeToString(ciphertext, Base64.NO_WRAP)

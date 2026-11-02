@@ -72,7 +72,12 @@ Future<AppDatabase> openAppDatabase({
       throw const DatabaseKeyLostException();
     }
     key = generateDatabaseKey();
-    await keyStore.write(key);
+    try {
+      await keyStore.write(key);
+    } on Object catch (error) {
+      log.severe('key store write failed: ${error.runtimeType}');
+      throw const DatabaseEncryptionUnavailableException();
+    }
     log.info('created new database encryption key');
   }
 
