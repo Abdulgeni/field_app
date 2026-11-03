@@ -49,3 +49,9 @@ app.*.map.json
 android/key.properties
 *.jks
 *.keystore
+*.bak
+*.loop17bak
+*.loop17bak2
+*.loop17fix
+*.loop16bak
+*.loop15bak
