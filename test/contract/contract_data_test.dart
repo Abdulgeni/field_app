@@ -526,7 +526,6 @@ void main() {
         ),
       );
       final ManualReviewItem item = (await reviews()).single;
-      final int outboxBefore = (await env.outbox()).length;
       await blockOutboxInserts(env.db);
       final ReviewRepository repo = ReviewRepository(
         db: env.db,

@@ -27,7 +27,6 @@ final class SecureKeyStore implements KeyStore {
   SecureKeyStore({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel('field_app/keystore');
 
-  static const String _keyName = 'field_app.db_key.v1';
   final MethodChannel _channel;
 
   @override
