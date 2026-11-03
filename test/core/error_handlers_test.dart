@@ -54,8 +54,10 @@ void main() {
     FlutterError.onError?.call(
       FlutterErrorDetails(exception: ArgumentError('CANARY-ARG Zelalem')),
     );
-    final bool? handled = PlatformDispatcher.instance.onError
-        ?.call(StateError('x'), StackTrace.current);
+    final bool? handled = PlatformDispatcher.instance.onError?.call(
+      StateError('x'),
+      StackTrace.current,
+    );
 
     expect(handled, isTrue);
     final String text = lines.join('\n');

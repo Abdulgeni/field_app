@@ -29,7 +29,12 @@ final class MediaSummary {
 
 class _MediaPass {
   const _MediaPass(
-      this.uploaded, this.failed, this.retries, this.stop, this.nextAttemptAt);
+    this.uploaded,
+    this.failed,
+    this.retries,
+    this.stop,
+    this.nextAttemptAt,
+  );
   final int uploaded;
   final int failed;
   final int retries;
@@ -50,13 +55,13 @@ final class MediaUploader {
     required Random random,
     BackoffPolicy policy = const BackoffPolicy(),
     int? maxPerDrain,
-  })  : _store = store,
-        _api = api,
-        _files = files,
-        _clock = clock,
-        _random = random,
-        _policy = policy,
-        _maxPerDrain = maxPerDrain;
+  }) : _store = store,
+       _api = api,
+       _files = files,
+       _clock = clock,
+       _random = random,
+       _policy = policy,
+       _maxPerDrain = maxPerDrain;
 
   final MediaStore _store;
   final MediaApi _api;
@@ -136,7 +141,12 @@ final class MediaUploader {
       final int? limit = _maxPerDrain;
       if (limit != null && handled >= limit) {
         return _MediaPass(
-            uploaded, failed, retries, MediaStop.limitReached, null);
+          uploaded,
+          failed,
+          retries,
+          MediaStop.limitReached,
+          null,
+        );
       }
       final MediaPick pick = await _store.pickNext(_clock.now());
       final MediaAsset? asset = pick.asset;
@@ -183,7 +193,12 @@ final class MediaUploader {
             );
             await _tryScheduleRetry(asset, retryAt);
             return _MediaPass(
-                uploaded, failed, retries + 1, MediaStop.persistFailure, retryAt);
+              uploaded,
+              failed,
+              retries + 1,
+              MediaStop.persistFailure,
+              retryAt,
+            );
           }
           uploaded++;
           _log.info('photo uploaded', fields: fields);
@@ -191,11 +206,13 @@ final class MediaUploader {
         case final MediaRejected rejected:
           await _store.markFailed(asset, _rejectionReason(rejected));
           failed++;
-          _log.warning('photo rejected',
-              fields: <String, Object?>{
-                ...fields,
-                'statusCode': rejected.statusCode,
-              });
+          _log.warning(
+            'photo rejected',
+            fields: <String, Object?>{
+              ...fields,
+              'statusCode': rejected.statusCode,
+            },
+          );
         case final MediaRetryLater retry:
           final Duration delay = computeBackoff(
             attemptCount: attempt,
@@ -209,12 +226,14 @@ final class MediaUploader {
             reason: _retryReason(retry),
           );
           retries++;
-          _log.info('photo will be retried',
-              fields: <String, Object?>{
-                ...fields,
-                'statusCode': retry.statusCode,
-                'durationMs': delay.inMilliseconds,
-              });
+          _log.info(
+            'photo will be retried',
+            fields: <String, Object?>{
+              ...fields,
+              'statusCode': retry.statusCode,
+              'durationMs': delay.inMilliseconds,
+            },
+          );
       }
     }
   }

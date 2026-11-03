@@ -66,8 +66,8 @@ final class BackgroundScheduler {
     required void Function() dispatcher,
     this.periodicInterval = const Duration(minutes: 30),
     this.minimumFollowUp = const Duration(minutes: 1),
-  })  : _client = client,
-        _dispatcher = dispatcher;
+  }) : _client = client,
+       _dispatcher = dispatcher;
 
   final Duration periodicInterval;
   final Duration minimumFollowUp;

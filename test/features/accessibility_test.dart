@@ -25,75 +25,92 @@ final class Screen {
 }
 
 List<Object> _recordContext() => <Object>[
-      recordProvider('rec-1').overrideWith(
-        (ref) => Stream<FieldRecord?>.value(fixtureRecord('rec-1')),
-      ),
-      formProvider('f1').overrideWith(
-        (ref) => Stream<FieldForm?>.value(fixtureForm()),
-      ),
-      deviceIdProvider.overrideWithValue('dev-1'),
-    ];
+  recordProvider(
+    'rec-1',
+  ).overrideWith((ref) => Stream<FieldRecord?>.value(fixtureRecord('rec-1'))),
+  formProvider('f1')
+      .overrideWith((ref) => Stream<FieldForm?>.value(fixtureForm())),
+  deviceIdProvider.overrideWithValue('dev-1'),
+];
 
 final List<Screen> screens = <Screen>[
-  Screen('forms', const FormsPage(), () => <Object>[
-        formsProvider.overrideWith(
-          (ref) => Stream<List<FieldForm>>.value(<FieldForm>[
-            fixtureForm(),
-            fixtureForm(id: 'f2', name: 'Water points'),
-          ]),
-        ),
-        openReviewItemsProvider.overrideWith(
-          (ref) => Stream<List<ManualReviewItem>>.value(
-            <ManualReviewItem>[fixtureReview()],
+  Screen(
+    'forms',
+    const FormsPage(),
+    () => <Object>[
+      formsProvider.overrideWith(
+        (ref) => Stream<List<FieldForm>>.value(<FieldForm>[
+          fixtureForm(),
+          fixtureForm(id: 'f2', name: 'Water points'),
+        ]),
+      ),
+      openReviewItemsProvider.overrideWith(
+        (ref) => Stream<List<ManualReviewItem>>.value(<ManualReviewItem>[
+          fixtureReview(),
+        ]),
+      ),
+    ],
+  ),
+  Screen(
+    'records',
+    const RecordsPage(formId: 'f1'),
+    () => <Object>[
+      formProvider('f1')
+          .overrideWith((ref) => Stream<FieldForm?>.value(fixtureForm())),
+      recordItemsProvider('f1').overrideWith(
+        (ref) => Stream<List<RecordListItem>>.value(<RecordListItem>[
+          fixtureItem('r1', 'Ann', SyncStatus.pending),
+          fixtureItem('r2', 'Bo', SyncStatus.syncing),
+          fixtureItem('r3', 'Cy', SyncStatus.synced),
+          fixtureItem(
+            'r4',
+            'Di',
+            SyncStatus.failed,
+            reason: 'HTTP 422: bad shape',
           ),
-        ),
-      ]),
-  Screen('records', const RecordsPage(formId: 'f1'), () => <Object>[
-        formProvider('f1').overrideWith(
-          (ref) => Stream<FieldForm?>.value(fixtureForm()),
-        ),
-        recordItemsProvider('f1').overrideWith(
-          (ref) => Stream<List<RecordListItem>>.value(<RecordListItem>[
-            fixtureItem('r1', 'Ann', SyncStatus.pending),
-            fixtureItem('r2', 'Bo', SyncStatus.syncing),
-            fixtureItem('r3', 'Cy', SyncStatus.synced),
-            fixtureItem(
-              'r4',
-              'Di',
-              SyncStatus.failed,
-              reason: 'HTTP 422: bad shape',
-            ),
-          ]),
-        ),
-        retryRecordSyncProvider.overrideWithValue((String id) async {}),
-      ]),
-  Screen('review queue', const ReviewQueuePage(), () => <Object>[
-        ..._recordContext(),
-        openReviewItemsProvider.overrideWith(
-          (ref) => Stream<List<ManualReviewItem>>.value(
-            <ManualReviewItem>[fixtureReview()],
-          ),
-        ),
-      ]),
-  Screen('conflict history', const ConflictHistoryPage(), () => <Object>[
-        ..._recordContext(),
-        conflictHistoryProvider.overrideWith(
-          (ref) => Stream<List<ConflictHistory>>.value(
-            <ConflictHistory>[fixtureHistory()],
-          ),
-        ),
-      ]),
-  Screen('offline maps', const OfflineRegionsPage(), () => <Object>[
-        tileSourceProvider.overrideWithValue(testSource),
-        offlineRegionsProvider.overrideWith(
-          (ref) async => <OfflineRegion>[
-            fixtureRegion('a', 'Done site', complete: true),
-            fixtureRegion('b', 'Half site', complete: false),
-          ],
-        ),
-        deleteOfflineRegionProvider
-            .overrideWithValue((String id) async => true),
-      ]),
+        ]),
+      ),
+      retryRecordSyncProvider.overrideWithValue((String id) async {}),
+    ],
+  ),
+  Screen(
+    'review queue',
+    const ReviewQueuePage(),
+    () => <Object>[
+      ..._recordContext(),
+      openReviewItemsProvider.overrideWith(
+        (ref) => Stream<List<ManualReviewItem>>.value(<ManualReviewItem>[
+          fixtureReview(),
+        ]),
+      ),
+    ],
+  ),
+  Screen(
+    'conflict history',
+    const ConflictHistoryPage(),
+    () => <Object>[
+      ..._recordContext(),
+      conflictHistoryProvider.overrideWith(
+        (ref) => Stream<List<ConflictHistory>>.value(<ConflictHistory>[
+          fixtureHistory(),
+        ]),
+      ),
+    ],
+  ),
+  Screen(
+    'offline maps',
+    const OfflineRegionsPage(),
+    () => <Object>[
+      tileSourceProvider.overrideWithValue(testSource),
+      offlineRegionsProvider.overrideWith(
+        (ref) async => <OfflineRegion>[
+          fixtureRegion('a', 'Done site', complete: true),
+          fixtureRegion('b', 'Half site', complete: false),
+        ],
+      ),
+      deleteOfflineRegionProvider.overrideWithValue((String id) async => true),
+    ],
+  ),
 ];
 
 Future<void> pumpScreen(
@@ -111,14 +128,15 @@ Future<void> pumpScreen(
       child: MaterialApp(
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
-        themeMode:
-            brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+        themeMode: brightness == Brightness.dark
+            ? ThemeMode.dark
+            : ThemeMode.light,
         builder: (BuildContext context, Widget? home) =>
             MediaQuery.withClampedTextScaling(
-          minScaleFactor: textScale,
-          maxScaleFactor: textScale,
-          child: home ?? const SizedBox.shrink(),
-        ),
+              minScaleFactor: textScale,
+              maxScaleFactor: textScale,
+              child: home ?? const SizedBox.shrink(),
+            ),
         home: screen.page,
       ),
     ),
@@ -142,8 +160,7 @@ void main() {
       });
     }
 
-    testWidgets(
-        'LARGE TEXT ${screen.name}: nothing overflows at 200 percent '
+    testWidgets('LARGE TEXT ${screen.name}: nothing overflows at 200 percent '
         'on a small phone', (WidgetTester tester) async {
       await pumpScreen(
         tester,

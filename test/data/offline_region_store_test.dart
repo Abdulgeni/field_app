@@ -47,10 +47,10 @@ void main() {
     );
   }
 
-  test('a download creates a listed, complete region with metadata',
-      () async {
-    final RegionDownloadResult result =
-        await download(service(FakeTileFetcher()));
+  test('a download creates a listed, complete region with metadata', () async {
+    final RegionDownloadResult result = await download(
+      service(FakeTileFetcher()),
+    );
     final List<OfflineRegion> regions = await store.list();
     expect(result.result.outcome, DownloadOutcome.complete);
     expect(regions, hasLength(1));
@@ -81,38 +81,50 @@ void main() {
     expect(fetcher.calls, isEmpty);
   });
 
-  test('a run with failures is listed as incomplete; resuming finishes it',
-      () async {
-    bool failing = true;
-    final FakeTileFetcher fetcher = FakeTileFetcher(
-      (Uri uri, int attempt) =>
-          failing ? const TileFailure(retryable: false, reason: 'HTTP 403') : okTile(),
-    );
-    final RegionDownloadService s = service(fetcher);
-    final RegionDownloadResult first = await download(s);
-    expect(first.result.outcome, DownloadOutcome.incomplete);
-    expect((await store.list()).single.complete, isFalse);
-    failing = false;
-    final RegionDownloadResult second =
-        await download(s, resume: first.regionId);
-    expect(second.regionId, first.regionId);
-    expect((await store.list()).single.complete, isTrue);
-  });
+  test(
+    'a run with failures is listed as incomplete; resuming finishes it',
+    () async {
+      bool failing = true;
+      final FakeTileFetcher fetcher = FakeTileFetcher(
+        (Uri uri, int attempt) => failing
+            ? const TileFailure(retryable: false, reason: 'HTTP 403')
+            : okTile(),
+      );
+      final RegionDownloadService s = service(fetcher);
+      final RegionDownloadResult first = await download(s);
+      expect(first.result.outcome, DownloadOutcome.incomplete);
+      expect((await store.list()).single.complete, isFalse);
+      failing = false;
+      final RegionDownloadResult second = await download(
+        s,
+        resume: first.regionId,
+      );
+      expect(second.regionId, first.regionId);
+      expect((await store.list()).single.complete, isTrue);
+    },
+  );
 
-  test('regions are listed by name; non-map and corrupt files are ignored',
-      () async {
-    final RegionDownloadService s = service(FakeTileFetcher());
-    await download(s, name: 'Zulu');
-    await download(s, name: 'alpha');
-    File('${dir.path}/maps/notes.txt').writeAsStringSync('hello');
-    File('${dir.path}/maps/broken.mbtiles').writeAsStringSync('not a database');
-    final List<OfflineRegion> regions = await store.list();
-    expect(regions.map((OfflineRegion r) => r.name).toList(), ['alpha', 'Zulu']);
-  });
+  test(
+    'regions are listed by name; non-map and corrupt files are ignored',
+    () async {
+      final RegionDownloadService s = service(FakeTileFetcher());
+      await download(s, name: 'Zulu');
+      await download(s, name: 'alpha');
+      File('${dir.path}/maps/notes.txt').writeAsStringSync('hello');
+      File('${dir.path}/maps/broken.mbtiles')
+          .writeAsStringSync('not a database');
+      final List<OfflineRegion> regions = await store.list();
+      expect(regions.map((OfflineRegion r) => r.name).toList(), [
+        'alpha',
+        'Zulu',
+      ]);
+    },
+  );
 
   test('delete removes the file and reports whether it existed', () async {
-    final RegionDownloadResult result =
-        await download(service(FakeTileFetcher()));
+    final RegionDownloadResult result = await download(
+      service(FakeTileFetcher()),
+    );
     expect(await store.delete(result.regionId), isTrue);
     expect(await store.delete(result.regionId), isFalse);
     expect(await store.list(), isEmpty);

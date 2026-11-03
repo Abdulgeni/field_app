@@ -102,21 +102,24 @@ void main() {
     expect(result.progress.failed, 0);
   });
 
-  test('exhausted retries fail only that tile; the rest still download',
-      () async {
-    String? doomed;
-    final FakeTileFetcher fetcher = FakeTileFetcher((Uri uri, int attempt) {
-      doomed ??= uri.toString();
-      return uri.toString() == doomed
-          ? const TileFailure(retryable: true, reason: 'HTTP 503')
-          : okTile();
-    });
-    final DownloadResult result =
-        await run(downloader(fetcher, concurrency: 1, maxAttempts: 2));
-    expect(result.outcome, DownloadOutcome.incomplete);
-    expect(result.progress.failed, 1);
-    expect(writer.metadata('x_complete'), '0');
-  });
+  test(
+    'exhausted retries fail only that tile; the rest still download',
+    () async {
+      String? doomed;
+      final FakeTileFetcher fetcher = FakeTileFetcher((Uri uri, int attempt) {
+        doomed ??= uri.toString();
+        return uri.toString() == doomed
+            ? const TileFailure(retryable: true, reason: 'HTTP 503')
+            : okTile();
+      });
+      final DownloadResult result = await run(
+        downloader(fetcher, concurrency: 1, maxAttempts: 2),
+      );
+      expect(result.outcome, DownloadOutcome.incomplete);
+      expect(result.progress.failed, 1);
+      expect(writer.metadata('x_complete'), '0');
+    },
+  );
 
   test('a permanent failure is not retried', () async {
     final FakeTileFetcher fetcher = FakeTileFetcher(
@@ -160,22 +163,24 @@ void main() {
     expect(fetcher.calls, isEmpty);
   });
 
-  test('OSM tile servers refused even when marked as allowing offline',
-      () async {
-    final FakeTileFetcher fetcher = FakeTileFetcher();
-    const TileSourceConfig osm = TileSourceConfig(
-      id: 'osm',
-      name: 'OSM',
-      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      attribution: '© OpenStreetMap contributors',
-      allowsOfflineDownload: true,
-    );
-    await expectLater(
-      run(downloader(fetcher), source: osm),
-      throwsA(isA<OfflinePolicyViolation>()),
-    );
-    expect(fetcher.calls, isEmpty);
-  });
+  test(
+    'OSM tile servers refused even when marked as allowing offline',
+    () async {
+      final FakeTileFetcher fetcher = FakeTileFetcher();
+      const TileSourceConfig osm = TileSourceConfig(
+        id: 'osm',
+        name: 'OSM',
+        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        attribution: '© OpenStreetMap contributors',
+        allowsOfflineDownload: true,
+      );
+      await expectLater(
+        run(downloader(fetcher), source: osm),
+        throwsA(isA<OfflinePolicyViolation>()),
+      );
+      expect(fetcher.calls, isEmpty);
+    },
+  );
 
   test('too-large region is refused before any fetch', () async {
     final FakeTileFetcher fetcher = FakeTileFetcher();

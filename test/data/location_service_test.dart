@@ -56,12 +56,14 @@ void main() {
     expect(gateway.positionCalls, 1);
   });
 
-  test('switched-off services are reported without asking permission',
-      () async {
-    gateway.serviceEnabled = false;
-    expect(await service.current(), isA<LocationServiceOff>());
-    expect(gateway.requests, 0);
-  });
+  test(
+    'switched-off services are reported without asking permission',
+    () async {
+      gateway.serviceEnabled = false;
+      expect(await service.current(), isA<LocationServiceOff>());
+      expect(gateway.requests, 0);
+    },
+  );
 
   test('not-yet-granted permission is requested once then used', () async {
     gateway

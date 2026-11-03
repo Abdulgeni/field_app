@@ -17,9 +17,7 @@ void main() {
   });
 
   test('labelForKey finds a label or falls back to the key', () {
-    const specs = <FormFieldSpec>[
-      FormFieldSpec(key: 'field_1', label: 'Name'),
-    ];
+    const specs = <FormFieldSpec>[FormFieldSpec(key: 'field_1', label: 'Name')];
     expect(labelForKey(specs, 'field_1'), 'Name');
     expect(labelForKey(specs, 'field_9'), 'field_9');
   });

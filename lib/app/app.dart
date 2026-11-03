@@ -23,11 +23,13 @@ class FieldApp extends ConsumerWidget {
       darkTheme: AppTheme.dark(),
       builder: (BuildContext context, Widget? child) =>
           MediaQuery.withClampedTextScaling(
-        maxScaleFactor: maxTextScale,
-        child: SyncHost(
-          child: BackgroundSyncHost(child: child ?? const SizedBox.shrink()),
-        ),
-      ),
+            maxScaleFactor: maxTextScale,
+            child: SyncHost(
+              child: BackgroundSyncHost(
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
+          ),
     );
   }
 }

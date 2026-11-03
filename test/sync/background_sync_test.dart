@@ -20,10 +20,16 @@ void main() {
   late List<int?> limitsRequested;
   late BackgroundSyncRunner runner;
 
-  const PowerSnapshot wifiHealthy =
-      PowerSnapshot(network: NetworkKind.wifi, charging: false, batteryPercent: 90);
-  const PowerSnapshot cellular =
-      PowerSnapshot(network: NetworkKind.cellular, charging: false, batteryPercent: 80);
+  const PowerSnapshot wifiHealthy = PowerSnapshot(
+    network: NetworkKind.wifi,
+    charging: false,
+    batteryPercent: 90,
+  );
+  const PowerSnapshot cellular = PowerSnapshot(
+    network: NetworkKind.cellular,
+    charging: false,
+    batteryPercent: 80,
+  );
 
   setUp(() {
     env = TestEnv.create();
@@ -57,17 +63,19 @@ void main() {
     }
   }
 
-  test('Wi-Fi with a healthy battery drains everything and then pulls',
-      () async {
-    await forms(25);
-    final BackgroundSyncResult result = await runner.run();
-    expect(result.outcome, BackgroundOutcome.done);
-    expect(result.decision.kind, SyncDecisionKind.fullDrain);
-    expect(result.acked, 25);
-    expect(await env.outbox(), isEmpty);
-    expect(pulls, 1);
-    expect(limitsRequested, <int?>[null]);
-  });
+  test(
+    'Wi-Fi with a healthy battery drains everything and then pulls',
+    () async {
+      await forms(25);
+      final BackgroundSyncResult result = await runner.run();
+      expect(result.outcome, BackgroundOutcome.done);
+      expect(result.decision.kind, SyncDecisionKind.fullDrain);
+      expect(result.acked, 25);
+      expect(await env.outbox(), isEmpty);
+      expect(pulls, 1);
+      expect(limitsRequested, <int?>[null]);
+    },
+  );
 
   test('cellular sends a chunk of 10 and asks for a follow-up', () async {
     power.snapshot = cellular;
@@ -86,20 +94,22 @@ void main() {
     expect(await env.outbox(), isEmpty);
   });
 
-  test('a critically low battery defers: nothing is pinged, sent or pulled',
-      () async {
-    power.snapshot = const PowerSnapshot(
-      network: NetworkKind.wifi,
-      charging: false,
-      batteryPercent: 10,
-    );
-    await forms(3);
-    final BackgroundSyncResult result = await runner.run();
-    expect(result.outcome, BackgroundOutcome.deferred);
-    expect(probe.pingCount, 0);
-    expect(server.pushLog, isEmpty);
-    expect(pulls, 0);
-  });
+  test(
+    'a critically low battery defers: nothing is pinged, sent or pulled',
+    () async {
+      power.snapshot = const PowerSnapshot(
+        network: NetworkKind.wifi,
+        charging: false,
+        batteryPercent: 10,
+      );
+      await forms(3);
+      final BackgroundSyncResult result = await runner.run();
+      expect(result.outcome, BackgroundOutcome.deferred);
+      expect(probe.pingCount, 0);
+      expect(server.pushLog, isEmpty);
+      expect(pulls, 0);
+    },
+  );
 
   test('no network defers', () async {
     power.snapshot = const PowerSnapshot(
@@ -121,14 +131,16 @@ void main() {
     expect(pulls, 0);
   });
 
-  test('a retryable server failure asks for a retry and skips the pull',
-      () async {
-    await forms(2);
-    server.script.add(const FakeStep.retryLater(503));
-    final BackgroundSyncResult result = await runner.run();
-    expect(result.outcome, BackgroundOutcome.retry);
-    expect(pulls, 0);
-  });
+  test(
+    'a retryable server failure asks for a retry and skips the pull',
+    () async {
+      await forms(2);
+      server.script.add(const FakeStep.retryLater(503));
+      final BackgroundSyncResult result = await runner.run();
+      expect(result.outcome, BackgroundOutcome.retry);
+      expect(pulls, 0);
+    },
+  );
 
   test('a poison op is dead-lettered and the run finishes normally', () async {
     await forms(3);
@@ -139,24 +151,28 @@ void main() {
     expect(pulls, 1);
   });
 
-  test('when power cannot be read the conservative chunk policy applies',
-      () async {
-    power.failure = Exception('no battery info');
-    await forms(15);
-    final BackgroundSyncResult result = await runner.run();
-    expect(result.outcome, BackgroundOutcome.moreWork);
-    expect(result.acked, 10);
-    expect(limitsRequested, <int?>[10]);
-  });
+  test(
+    'when power cannot be read the conservative chunk policy applies',
+    () async {
+      power.failure = Exception('no battery info');
+      await forms(15);
+      final BackgroundSyncResult result = await runner.run();
+      expect(result.outcome, BackgroundOutcome.moreWork);
+      expect(result.acked, 10);
+      expect(limitsRequested, <int?>[10]);
+    },
+  );
 
-  test('an op the open app is sending (inflight) is never reset or re-sent',
-      () async {
-    await forms(1);
-    final OutboxOp op = (await env.outbox()).single;
-    await OutboxStore(db: env.db).markInflight(op);
-    final BackgroundSyncResult result = await runner.run();
-    expect(result.outcome, BackgroundOutcome.done);
-    expect(server.pushLog, isEmpty);
-    expect((await env.outbox()).single.status, OutboxStatus.inflight);
-  });
+  test(
+    'an op the open app is sending (inflight) is never reset or re-sent',
+    () async {
+      await forms(1);
+      final OutboxOp op = (await env.outbox()).single;
+      await OutboxStore(db: env.db).markInflight(op);
+      final BackgroundSyncResult result = await runner.run();
+      expect(result.outcome, BackgroundOutcome.done);
+      expect(server.pushLog, isEmpty);
+      expect((await env.outbox()).single.status, OutboxStatus.inflight);
+    },
+  );
 }

@@ -14,7 +14,8 @@ FieldForm fixtureForm({String id = 'f1', String name = 'Household survey'}) {
   return FieldForm(
     id: id,
     name: name,
-    definitionJson: '{"fields":[{"key":"field_1","label":"Name"},'
+    definitionJson:
+        '{"fields":[{"key":"field_1","label":"Name"},'
         '{"key":"field_2","label":"Notes"}]}',
     definitionVersion: 1,
     createdAt: fixtureTime,

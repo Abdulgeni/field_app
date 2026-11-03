@@ -5,7 +5,19 @@ void main() {
   test('recognises WebP, JPEG and PNG from their first bytes', () {
     expect(
       sniffImageMime(<int>[
-        0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50, 9,
+        0x52,
+        0x49,
+        0x46,
+        0x46,
+        1,
+        2,
+        3,
+        4,
+        0x57,
+        0x45,
+        0x42,
+        0x50,
+        9,
       ]),
       mimeWebp,
     );
@@ -19,7 +31,19 @@ void main() {
   test('a RIFF file that is not WebP is not recognised', () {
     expect(
       sniffImageMime(<int>[
-        0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x41, 0x56, 0x45, 9,
+        0x52,
+        0x49,
+        0x46,
+        0x46,
+        1,
+        2,
+        3,
+        4,
+        0x57,
+        0x41,
+        0x56,
+        0x45,
+        9,
       ]),
       isNull,
     );

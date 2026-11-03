@@ -11,8 +11,8 @@ void main() {
     addTearDown(env.dispose);
     final String record = await env.newRecord();
     int signals = 0;
-    final StreamSubscription<void> sub =
-        mediaInsertSignals(env.db).listen((_) => signals++);
+    final StreamSubscription<void> sub = mediaInsertSignals(env.db)
+        .listen((_) => signals++);
     await pumpEventQueue();
     await env.attach(record);
     await pumpEventQueue();
@@ -26,8 +26,10 @@ void main() {
     addTearDown(a.close);
     addTearDown(b.close);
     int count = 0;
-    final StreamSubscription<void> sub =
-        mergeSignals(<Stream<void>>[a.stream, b.stream]).listen((_) => count++);
+    final StreamSubscription<void> sub = mergeSignals(<Stream<void>>[
+      a.stream,
+      b.stream,
+    ]).listen((_) => count++);
     await pumpEventQueue();
     a.add(null);
     b.add(null);

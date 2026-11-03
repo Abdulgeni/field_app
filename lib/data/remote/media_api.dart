@@ -61,15 +61,21 @@ MediaOutcome classifyMediaFailure(
   String reason = '',
   Duration? retryAfter,
 }) {
-  final PushOutcome outcome =
-      classifyFailure(statusCode, reason: reason, retryAfter: retryAfter);
+  final PushOutcome outcome = classifyFailure(
+    statusCode,
+    reason: reason,
+    retryAfter: retryAfter,
+  );
   return switch (outcome) {
-    final PushRejected r => MediaRejected(statusCode: r.statusCode, reason: r.reason),
+    final PushRejected r => MediaRejected(
+      statusCode: r.statusCode,
+      reason: r.reason,
+    ),
     final PushRetryLater r => MediaRetryLater(
-        reason: r.reason,
-        statusCode: r.statusCode,
-        retryAfter: r.retryAfter,
-      ),
+      reason: r.reason,
+      statusCode: r.statusCode,
+      retryAfter: r.retryAfter,
+    ),
     PushAck() => throw StateError('a failure cannot be an acknowledgement'),
   };
 }

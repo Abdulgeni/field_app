@@ -47,12 +47,12 @@ class _Counters {
   int failed = 0;
 
   DownloadProgress snapshot() => DownloadProgress(
-        total: total,
-        stored: stored,
-        skipped: skipped,
-        missing: missing,
-        failed: failed,
-      );
+    total: total,
+    stored: stored,
+    skipped: skipped,
+    missing: missing,
+    failed: failed,
+  );
 }
 
 /// Pre-caches a region's tiles into an MBTiles file.
@@ -68,7 +68,7 @@ final class TileDownloader {
     this.maxAttempts = 3,
     this.maxTilesPerRegion = defaultMaxTilesPerRegion,
     Future<void> Function(Duration)? wait,
-  })  : _wait = wait ?? Future<void>.delayed;
+  }) : _wait = wait ?? Future<void>.delayed;
 
   final int concurrency;
   final int maxAttempts;
@@ -144,7 +144,9 @@ final class TileDownloader {
     return DownloadResult(
       outcome: complete
           ? DownloadOutcome.complete
-          : (cancelled ? DownloadOutcome.cancelled : DownloadOutcome.incomplete),
+          : (cancelled
+                ? DownloadOutcome.cancelled
+                : DownloadOutcome.incomplete),
       progress: counters.snapshot(),
     );
   }
@@ -160,7 +162,7 @@ final class TileDownloader {
       return;
     }
     final Uri uri = source.tileUri(tile);
-    for (int attempt = 1;; attempt++) {
+    for (int attempt = 1; ; attempt++) {
       final TileFetchResult result = await _fetcher.fetch(uri);
       switch (result) {
         case final TileBytes found:

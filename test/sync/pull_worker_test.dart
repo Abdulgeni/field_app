@@ -35,15 +35,18 @@ void main() {
     worker = PullWorker(
       db: env.db,
       api: api,
-      applier: RemoteApplier(db: env.db, ids: SequentialIdGenerator(prefix: 'c')),
+      applier: RemoteApplier(
+        db: env.db,
+        ids: SequentialIdGenerator(prefix: 'c'),
+      ),
     );
   });
   tearDown(() => env.dispose());
 
   Future<String?> cursor() async {
-    final row = await (env.db.select(env.db.appMeta)
-          ..where((t) => t.entryKey.equals(PullWorker.cursorKey)))
-        .getSingleOrNull();
+    final row = await (env.db.select(
+      env.db.appMeta,
+    )..where((t) => t.entryKey.equals(PullWorker.cursorKey))).getSingleOrNull();
     return row?.entryValue;
   }
 
@@ -69,20 +72,19 @@ void main() {
     expect(await cursor(), 'c2');
   });
 
-  test('record before its form stops the pull without advancing cursor',
-      () async {
-    api.pages.add(pullPage([recordCreate], next: 'c1'));
-    final stuck = await worker.pull();
-    expect(stuck.stop, PullStop.missingParent);
-    expect(await cursor(), isNull);
-    api.pages.add(pullPage([formCreate, recordCreate], next: 'c1'));
-    final recovered = await worker.pull();
-    expect(recovered.stop, PullStop.caughtUp);
-    expect(
-      (await env.db.select(env.db.fieldRecords).get()).length,
-      1,
-    );
-  });
+  test(
+    'record before its form stops the pull without advancing cursor',
+    () async {
+      api.pages.add(pullPage([recordCreate], next: 'c1'));
+      final stuck = await worker.pull();
+      expect(stuck.stop, PullStop.missingParent);
+      expect(await cursor(), isNull);
+      api.pages.add(pullPage([formCreate, recordCreate], next: 'c1'));
+      final recovered = await worker.pull();
+      expect(recovered.stop, PullStop.caughtUp);
+      expect((await env.db.select(env.db.fieldRecords).get()).length, 1);
+    },
+  );
 
   test('a failing server call keeps the cursor and applies nothing', () async {
     api.failure = Exception('boom');
@@ -101,16 +103,13 @@ void main() {
     final all = <RemoteChange>[formCreate, recordCreate, edit];
     api.pages.add(pullPage(all, next: 'c1'));
     await worker.pull();
-    await (env.db.delete(env.db.appMeta)
-          ..where((t) => t.entryKey.equals(PullWorker.cursorKey)))
-        .go();
+    await (env.db.delete(
+      env.db.appMeta,
+    )..where((t) => t.entryKey.equals(PullWorker.cursorKey))).go();
     api.pages.add(pullPage(all, next: 'c1'));
     final again = await worker.pull();
     expect(again.applied, 0);
     expect(again.ignored, 3);
-    expect(
-      await env.db.select(env.db.conflictHistories).get(),
-      isEmpty,
-    );
+    expect(await env.db.select(env.db.conflictHistories).get(), isEmpty);
   });
 }

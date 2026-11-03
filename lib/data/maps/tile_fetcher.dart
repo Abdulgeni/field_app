@@ -41,8 +41,8 @@ final class HttpTileFetcher implements TileFetcher {
     this.maxConnections = 2,
     HttpClient Function()? clientFactory,
   }) : _client = (clientFactory ?? (() => HttpClient()))()
-          ..maxConnectionsPerHost = maxConnections
-          ..connectionTimeout = timeout;
+         ..maxConnectionsPerHost = maxConnections
+         ..connectionTimeout = timeout;
 
   final String userAgent;
   final Duration timeout;
@@ -52,12 +52,14 @@ final class HttpTileFetcher implements TileFetcher {
   @override
   Future<TileFetchResult> fetch(Uri uri) async {
     try {
-      final HttpClientRequest request =
-          await _client.getUrl(uri).timeout(timeout);
+      final HttpClientRequest request = await _client
+          .getUrl(uri)
+          .timeout(timeout);
       request.followRedirects = false;
       request.headers.set(HttpHeaders.userAgentHeader, userAgent);
-      final HttpClientResponse response =
-          await request.close().timeout(timeout);
+      final HttpClientResponse response = await request.close().timeout(
+        timeout,
+      );
       final int status = response.statusCode;
       if (status == 200) {
         final BytesBuilder builder = BytesBuilder(copy: false);

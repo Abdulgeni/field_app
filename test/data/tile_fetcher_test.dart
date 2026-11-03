@@ -25,9 +25,9 @@ void main() {
   }
 
   HttpTileFetcher fetcher() => HttpTileFetcher(
-        userAgent: 'FieldApp/test',
-        timeout: const Duration(milliseconds: 600),
-      );
+    userAgent: 'FieldApp/test',
+    timeout: const Duration(milliseconds: 600),
+  );
 
   tearDown(() => server.close(force: true));
 
@@ -41,8 +41,10 @@ void main() {
     final TileFetchResult result = await f.fetch(uri);
     expect(result, isA<TileBytes>());
     expect((result as TileBytes).bytes, <int>[1, 2, 3, 4]);
-    expect(seen.single.headers.value(HttpHeaders.userAgentHeader),
-        'FieldApp/test');
+    expect(
+      seen.single.headers.value(HttpHeaders.userAgentHeader),
+      'FieldApp/test',
+    );
   });
 
   test('204 and 404 mean the tile does not exist', () async {

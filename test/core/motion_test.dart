@@ -4,13 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('SpringCurve', () {
-    test('starts at 0, ends at 1 and is almost settled just before the end',
-        () {
-      final SpringCurve curve = SpringCurve();
-      expect(curve.transform(0), 0);
-      expect(curve.transform(1), 1);
-      expect(curve.transform(0.99), closeTo(1, 0.02));
-    });
+    test(
+      'starts at 0, ends at 1 and is almost settled just before the end',
+      () {
+        final SpringCurve curve = SpringCurve();
+        expect(curve.transform(0), 0);
+        expect(curve.transform(1), 1);
+        expect(curve.transform(0.99), closeTo(1, 0.02));
+      },
+    );
 
     test('overshoots a little, but never more than 15 percent', () {
       final SpringCurve curve = SpringCurve();

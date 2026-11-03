@@ -51,19 +51,25 @@ void main() {
   test('the main manifest is present and structurally sane', () {
     final String xml = mainManifest();
 
-    expect(xml, contains('xmlns:android="http://schemas.android.com/apk/res/android"'));
+    expect(
+      xml,
+      contains('xmlns:android="http://schemas.android.com/apk/res/android"'),
+    );
     expect('<manifest'.allMatches(xml), hasLength(1));
     expect('</manifest>'.allMatches(xml), hasLength(1));
     expect('<application'.allMatches(xml), hasLength(1));
     expect('</application>'.allMatches(xml), hasLength(1));
   });
 
-  test('it declares exactly the approved permissions, each exactly once',
-      () {
+  test('it declares exactly the approved permissions, each exactly once', () {
     final List<String> declared = declaredPermissions(mainManifest());
 
     expect(declared.toSet(), approvedPermissions.keys.toSet());
-    expect(declared.length, declared.toSet().length, reason: 'a permission is declared twice');
+    expect(
+      declared.length,
+      declared.toSet().length,
+      reason: 'a permission is declared twice',
+    );
   });
 
   test('none of the denied permissions is declared', () {
@@ -78,8 +84,9 @@ void main() {
     final String xml = mainManifest();
     final int application = xml.indexOf('<application');
 
-    for (final RegExpMatch match
-        in RegExp(r'<uses-permission\s').allMatches(xml)) {
+    for (final RegExpMatch match in RegExp(
+      r'<uses-permission\s',
+    ).allMatches(xml)) {
       expect(match.start, lessThan(application));
     }
   });
@@ -87,8 +94,8 @@ void main() {
   test('the speech recognition service query is declared, and the text '
       'processing query Flutter needs is still there', () {
     final String xml = mainManifest();
-    final RegExpMatch? queries =
-        RegExp(r'<queries>([\s\S]*?)</queries>').firstMatch(xml);
+    final RegExpMatch? queries = RegExp(r'<queries>([\s\S]*?)</queries>')
+        .firstMatch(xml);
 
     expect(queries, isNotNull);
     final String block = queries?.group(1) ?? '';
@@ -96,8 +103,7 @@ void main() {
     expect(block, contains('android.intent.action.PROCESS_TEXT'));
   });
 
-  test('backups are disabled (the app holds field data and key material)',
-      () {
+  test('backups are disabled (the app holds field data and key material)', () {
     expect(mainManifest(), contains('android:allowBackup="false"'));
   });
 
@@ -115,11 +121,15 @@ void main() {
       if (!file.existsSync()) {
         continue;
       }
-      final String xml =
-          file.readAsStringSync().replaceAll(RegExp(r'<!--[\s\S]*?-->'), '');
+      final String xml = file.readAsStringSync().replaceAll(
+        RegExp(r'<!--[\s\S]*?-->'),
+        '',
+      );
 
       expect(
-        declaredPermissions(xml).toSet().difference(approvedPermissions.keys.toSet()),
+        declaredPermissions(xml)
+            .toSet()
+            .difference(approvedPermissions.keys.toSet()),
         isEmpty,
         reason: '$flavor manifest declares an unapproved permission',
       );

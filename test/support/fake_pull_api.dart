@@ -74,6 +74,10 @@ RemoteChange remoteForm({
   );
 }
 
-PullPage pullPage(List<RemoteChange> changes, {String? next, bool more = false}) {
+PullPage pullPage(
+  List<RemoteChange> changes, {
+  String? next,
+  bool more = false,
+}) {
   return PullPage(changes: changes, nextCursor: next, hasMore: more);
 }

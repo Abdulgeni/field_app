@@ -48,8 +48,9 @@ class DictationSheet extends StatefulWidget {
 }
 
 class _DictationSheetState extends State<DictationSheet> {
-  late final DictationController _controller =
-      DictationController(gateway: widget.gateway);
+  late final DictationController _controller = DictationController(
+    gateway: widget.gateway,
+  );
   final TextEditingController _draft = TextEditingController();
   DraftInsertMode _mode = DraftInsertMode.append;
   bool _seeded = false;
@@ -220,10 +221,7 @@ class _DictationSheetState extends State<DictationSheet> {
                 onPressed: () => Navigator.of(context).pop(),
                 child: const Text('Discard'),
               ),
-              TextButton(
-                onPressed: _tryAgain,
-                child: const Text('Try again'),
-              ),
+              TextButton(onPressed: _tryAgain, child: const Text('Try again')),
               FilledButton(
                 onPressed: canUse ? _useDraft : null,
                 child: const Text('Use draft'),

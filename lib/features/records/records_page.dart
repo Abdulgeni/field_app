@@ -24,10 +24,13 @@ class RecordsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<FieldForm?> formAsync = ref.watch(formProvider(formId));
-    final AsyncValue<List<RecordListItem>> itemsAsync =
-        ref.watch(recordItemsProvider(formId));
-    final FieldForm? form =
-        formAsync.maybeWhen(data: (FieldForm? f) => f, orElse: () => null);
+    final AsyncValue<List<RecordListItem>> itemsAsync = ref.watch(
+      recordItemsProvider(formId),
+    );
+    final FieldForm? form = formAsync.maybeWhen(
+      data: (FieldForm? f) => f,
+      orElse: () => null,
+    );
     final bool formMissing = formAsync.maybeWhen(
       data: (FieldForm? f) => f == null,
       orElse: () => false,
@@ -55,7 +58,8 @@ class RecordsPage extends ConsumerWidget {
                   return const EmptyState(
                     icon: Icons.edit_note,
                     title: 'No records yet',
-                    message: 'Tap New record to collect your first one. '
+                    message:
+                        'Tap New record to collect your first one. '
                         'It saves instantly, even offline.',
                   );
                 }
@@ -109,9 +113,8 @@ class RecordsPage extends ConsumerWidget {
     final repository = ref.read(recordRepositoryProvider);
     await repository.deleteRecord(recordId);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Record deleted')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Record deleted')));
   }
 }
 
@@ -155,8 +158,8 @@ class _RecordTile extends StatelessWidget {
             },
             itemBuilder: (BuildContext context) =>
                 const <PopupMenuEntry<String>>[
-              PopupMenuItem<String>(value: 'delete', child: Text('Delete')),
-            ],
+                  PopupMenuItem<String>(value: 'delete', child: Text('Delete')),
+                ],
           ),
         ],
       ),

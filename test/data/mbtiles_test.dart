@@ -37,8 +37,9 @@ void main() {
     writer.close();
     final Database raw = sqlite3.open(file.path, mode: OpenMode.readOnly);
     addTearDown(raw.close);
-    final ResultSet rows =
-        raw.select('SELECT zoom_level, tile_column, tile_row FROM tiles');
+    final ResultSet rows = raw.select(
+      'SELECT zoom_level, tile_column, tile_row FROM tiles',
+    );
     expect(rows.single['zoom_level'], 3);
     expect(rows.single['tile_column'], 2);
     expect(rows.single['tile_row'], 6);

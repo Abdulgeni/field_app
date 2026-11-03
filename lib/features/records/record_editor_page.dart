@@ -24,8 +24,9 @@ class RecordEditorPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final String? id = recordId;
     final AsyncValue<FieldForm?> formAsync = ref.watch(formProvider(formId));
-    final AsyncValue<FieldRecord?>? recordAsync =
-        id == null ? null : ref.watch(recordProvider(id));
+    final AsyncValue<FieldRecord?>? recordAsync = id == null
+        ? null
+        : ref.watch(recordProvider(id));
     return formAsync.when(
       loading: () =>
           const _Shell(title: 'Record', body: SkeletonList(count: 3)),
@@ -40,7 +41,9 @@ class RecordEditorPage extends ConsumerWidget {
       data: (FieldForm? form) {
         if (form == null) {
           return const _Shell(
-              title: 'Record', body: _NotFound('Form not found'));
+            title: 'Record',
+            body: _NotFound('Form not found'),
+          );
         }
         final List<FormFieldSpec> specs = parseFormFields(form.definitionJson);
         if (recordAsync == null) {
@@ -60,7 +63,9 @@ class RecordEditorPage extends ConsumerWidget {
           data: (FieldRecord? record) {
             if (record == null) {
               return const _Shell(
-                  title: 'Record', body: _NotFound('Record not found'));
+                title: 'Record',
+                body: _NotFound('Record not found'),
+              );
             }
             return _EditorForm(
               key: ValueKey<String>(record.id),
@@ -82,7 +87,10 @@ class _Shell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(appBar: AppBar(title: Text(title)), body: body);
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: body,
+    );
   }
 }
 
@@ -178,8 +186,10 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     final RecordRepository repository = ref.read(recordRepositoryProvider);
     try {
       if (record == null) {
-        final Map<String, Object?> fields =
-            fieldsForCreate(widget.specs, texts);
+        final Map<String, Object?> fields = fieldsForCreate(
+          widget.specs,
+          texts,
+        );
         if (fields.isEmpty) {
           _message('Enter at least one value');
           return;

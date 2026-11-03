@@ -23,7 +23,12 @@ void main() {
   });
 
   test('the world at zoom 0 is one tile and at zoom 1 is four', () {
-    final GeoBounds world = GeoBounds(south: -85, west: -180, north: 85, east: 180);
+    final GeoBounds world = GeoBounds(
+      south: -85,
+      west: -180,
+      north: 85,
+      east: 180,
+    );
     expect(countTiles(world, 0, 0), 1);
     expect(countTiles(world, 1, 1), 4);
     expect(countTiles(world, 0, 1), 5);

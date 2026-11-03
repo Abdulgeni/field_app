@@ -59,12 +59,12 @@ final class OutboxDrainer {
     required Random random,
     BackoffPolicy policy = const BackoffPolicy(),
     int? maxOpsPerDrain,
-  })  : _store = store,
-        _api = api,
-        _clock = clock,
-        _random = random,
-        _policy = policy,
-        _maxOps = maxOpsPerDrain {
+  }) : _store = store,
+       _api = api,
+       _clock = clock,
+       _random = random,
+       _policy = policy,
+       _maxOps = maxOpsPerDrain {
     final int? limit = maxOpsPerDrain;
     if (limit != null && limit < 1) {
       throw ArgumentError('maxOpsPerDrain must be at least 1');
@@ -154,8 +154,7 @@ final class OutboxDrainer {
       }
       final DateTime? due = op.nextAttemptAt;
       if (due != null && due.isAfter(_clock.now())) {
-        return _PassResult(
-            acked, dead, retries, DrainStop.backoffPending, due);
+        return _PassResult(acked, dead, retries, DrainStop.backoffPending, due);
       }
       final int? limit = _maxOps;
       if (limit != null && _handled >= limit) {
@@ -192,8 +191,13 @@ final class OutboxDrainer {
               persistRetryAt,
               'could not record the server acknowledgement',
             );
-            return _PassResult(acked, dead, retries + 1,
-                DrainStop.persistFailure, persistRetryAt);
+            return _PassResult(
+              acked,
+              dead,
+              retries + 1,
+              DrainStop.persistFailure,
+              persistRetryAt,
+            );
           }
           acked++;
           _log.info('op acknowledged', fields: fields);
@@ -228,8 +232,13 @@ final class OutboxDrainer {
               'durationMs': delay.inMilliseconds,
             },
           );
-          return _PassResult(acked, dead, retries + 1,
-              DrainStop.retryableFailure, retryAt);
+          return _PassResult(
+            acked,
+            dead,
+            retries + 1,
+            DrainStop.retryableFailure,
+            retryAt,
+          );
       }
     }
   }
@@ -243,7 +252,10 @@ final class OutboxDrainer {
   }
 
   Future<void> _tryScheduleRetry(
-      OutboxOp op, DateTime nextAttemptAt, String reason) async {
+    OutboxOp op,
+    DateTime nextAttemptAt,
+    String reason,
+  ) async {
     try {
       await _store.scheduleRetry(
         op,

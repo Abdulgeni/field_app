@@ -48,15 +48,19 @@ final class _FixedLocation implements LocationGateway {
 void main() {
   test('LOG CANARY: user data never reaches the log sink', () async {
     final List<String> lines = <String>[];
-    final StreamSubscription<LogRecord> logs =
-        AppLogging.install(level: Level.ALL, sink: lines.add);
+    final StreamSubscription<LogRecord> logs = AppLogging.install(
+      level: Level.ALL,
+      sink: lines.add,
+    );
     addTearDown(logs.cancel);
     final MediaTestEnv menv = MediaTestEnv.create();
     addTearDown(menv.dispose);
     final TestEnv env = menv.base;
     final FakeServer server = FakeServer();
-    final OutboxStore store =
-        OutboxStore(db: env.db, ids: SequentialIdGenerator(prefix: 'rv'));
+    final OutboxStore store = OutboxStore(
+      db: env.db,
+      ids: SequentialIdGenerator(prefix: 'rv'),
+    );
     final OutboxDrainer drainer = OutboxDrainer(
       store: store,
       api: server,
@@ -73,10 +77,9 @@ void main() {
       formId: formId,
       fields: <String, Object?>{'field_1': 'CANARY-NOTES Zelalem'},
     );
-    await env.records.updateRecord(
-      recordId,
-      <String, Object?>{'field_1': 'CANARY-EDIT Zelalem'},
-    );
+    await env.records.updateRecord(recordId, <String, Object?>{
+      'field_1': 'CANARY-EDIT Zelalem',
+    });
     server.script
       ..add(const FakeStep.ok())
       ..add(const FakeStep.ok())
@@ -97,14 +100,15 @@ void main() {
       db: env.db,
       api: pullApi,
       applier: RemoteApplier(
-          db: env.db, ids: SequentialIdGenerator(prefix: 'c')),
+        db: env.db,
+        ids: SequentialIdGenerator(prefix: 'c'),
+      ),
     );
-    await env.records.updateRecord(
-      recordId,
-      <String, Object?>{'field_1': 'CANARY-LOCAL-PENDING Zelalem'},
-    );
-    pullApi.pages.add(pullPage(
-      <RemoteChange>[
+    await env.records.updateRecord(recordId, <String, Object?>{
+      'field_1': 'CANARY-LOCAL-PENDING Zelalem',
+    });
+    pullApi.pages.add(
+      pullPage(<RemoteChange>[
         remoteRecord(
           id: recordId,
           version: 5,
@@ -113,9 +117,8 @@ void main() {
           device: 'dev-x',
           user: 'user-x',
         ),
-      ],
-      next: 'c1',
-    ));
+      ], next: 'c1'),
+    );
     await worker.pull();
     final ReviewRepository reviews = ReviewRepository(
       db: env.db,
@@ -173,7 +176,8 @@ void main() {
     dictation.dispose();
 
     // 5. Location: distinctive coordinates.
-    final LocationResult fix = await LocationService(_FixedLocation()).current();
+    final LocationResult fix = await LocationService(_FixedLocation())
+        .current();
     expect(fix, isA<LocationFix>());
 
     // 6. Coordinator + background run.
@@ -228,7 +232,11 @@ void main() {
       'dictation failed',
       'background sync decision',
     ]) {
-      expect(all, contains(expected), reason: 'expected a "$expected" log line');
+      expect(
+        all,
+        contains(expected),
+        reason: 'expected a "$expected" log line',
+      );
     }
     // ...and must contain none of the user's data.
     final String lower = all.toLowerCase();
@@ -238,7 +246,11 @@ void main() {
       '9.987654',
       '38.456789',
     ]) {
-      expect(lower, isNot(contains(secret)), reason: 'leaked "$secret" into logs');
+      expect(
+        lower,
+        isNot(contains(secret)),
+        reason: 'leaked "$secret" into logs',
+      );
     }
   });
 }

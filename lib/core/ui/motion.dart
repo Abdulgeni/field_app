@@ -21,15 +21,15 @@ final class SpringCurve extends Curve {
     this.stiffness = 380,
     this.settleSeconds = 0.5,
   }) : _simulation = SpringSimulation(
-          SpringDescription.withDampingRatio(
-            mass: 1,
-            stiffness: stiffness,
-            ratio: dampingRatio,
-          ),
-          0,
-          1,
-          0,
-        );
+         SpringDescription.withDampingRatio(
+           mass: 1,
+           stiffness: stiffness,
+           ratio: dampingRatio,
+         ),
+         0,
+         1,
+         0,
+       );
 
   /// Spring damping ratio.
   final double dampingRatio;
@@ -70,8 +70,7 @@ class SpringIn extends StatefulWidget {
 
 class _SpringInState extends State<SpringIn>
     with SingleTickerProviderStateMixin {
-  late final int _totalMs =
-      (widget.delay + SpringIn._spring).inMilliseconds;
+  late final int _totalMs = (widget.delay + SpringIn._spring).inMilliseconds;
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: Duration(milliseconds: _totalMs),

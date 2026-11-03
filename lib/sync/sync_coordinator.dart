@@ -36,18 +36,18 @@ final class SyncCoordinator {
     Future<DateTime?> Function()? uploadMedia,
     Duration debounce = defaultDebounce,
     BackoffPolicy heartbeatPolicy = defaultHeartbeatPolicy,
-  })  : _drainer = drainer,
-        _connectivity = connectivity,
-        _probe = probe,
-        _scheduler = scheduler,
-        _clock = clock,
-        _random = random,
-        _hasPendingWork = hasPendingWork,
-        _writeSignals = writeSignals,
-        _pull = pull,
-        _uploadMedia = uploadMedia,
-        _debounce = debounce,
-        _heartbeatPolicy = heartbeatPolicy;
+  }) : _drainer = drainer,
+       _connectivity = connectivity,
+       _probe = probe,
+       _scheduler = scheduler,
+       _clock = clock,
+       _random = random,
+       _hasPendingWork = hasPendingWork,
+       _writeSignals = writeSignals,
+       _pull = pull,
+       _uploadMedia = uploadMedia,
+       _debounce = debounce,
+       _heartbeatPolicy = heartbeatPolicy;
 
   static const Duration defaultDebounce = Duration(seconds: 2);
   static const BackoffPolicy defaultHeartbeatPolicy = BackoffPolicy(
@@ -94,20 +94,24 @@ final class SyncCoordinator {
     }
     if (_disposed) return;
     _subscriptions
-      ..add(_connectivity.linkChanges.listen(
-        (bool hasLink) {
-          if (hasLink) {
-            unawaited(requestSync(SyncReason.connectivityRestored));
-          }
-        },
-        onError: (Object e) =>
-            _log.warning('connectivity stream error: ${e.runtimeType}'),
-      ))
-      ..add(_writeSignals.listen(
-        (_) => unawaited(requestSync(SyncReason.postWrite)),
-        onError: (Object e) =>
-            _log.warning('write signal error: ${e.runtimeType}'),
-      ));
+      ..add(
+        _connectivity.linkChanges.listen(
+          (bool hasLink) {
+            if (hasLink) {
+              unawaited(requestSync(SyncReason.connectivityRestored));
+            }
+          },
+          onError: (Object e) =>
+              _log.warning('connectivity stream error: ${e.runtimeType}'),
+        ),
+      )
+      ..add(
+        _writeSignals.listen(
+          (_) => unawaited(requestSync(SyncReason.postWrite)),
+          onError: (Object e) =>
+              _log.warning('write signal error: ${e.runtimeType}'),
+        ),
+      );
     unawaited(requestSync(SyncReason.startup));
   }
 
@@ -180,7 +184,8 @@ final class SyncCoordinator {
     final Set<SyncReason> reasons = Set<SyncReason>.of(_reasons);
     _reasons.clear();
     final bool hasLink = await _safeHasLink();
-    final bool onlyPostWrite = reasons.isNotEmpty &&
+    final bool onlyPostWrite =
+        reasons.isNotEmpty &&
         reasons.every((SyncReason r) => r == SyncReason.postWrite);
     if (!hasLink && onlyPostWrite) {
       await _ensureHeartbeat();
@@ -194,8 +199,10 @@ final class SyncCoordinator {
     }
     if (!reachable) {
       _failedChecks++;
-      _log.info('server not reachable',
-          fields: <String, Object?>{'attemptCount': _failedChecks});
+      _log.info(
+        'server not reachable',
+        fields: <String, Object?>{'attemptCount': _failedChecks},
+      );
       await _rearmHeartbeat();
       return;
     }
@@ -210,11 +217,13 @@ final class SyncCoordinator {
       await _rearmHeartbeat();
       return;
     }
-    _log.info('drain finished',
-        fields: <String, Object?>{
-          'count': summary.acked,
-          'status': summary.stop.name,
-        });
+    _log.info(
+      'drain finished',
+      fields: <String, Object?>{
+        'count': summary.acked,
+        'status': summary.stop.name,
+      },
+    );
     _applySummary(summary);
     await _runPull();
     await _runMedia();

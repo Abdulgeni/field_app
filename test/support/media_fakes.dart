@@ -15,9 +15,20 @@ import 'fakes.dart';
 import 'test_env.dart';
 
 List<int> fakeWebpBytes([int payload = 32]) => <int>[
-      0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50,
-      ...List<int>.filled(payload, 7),
-    ];
+  0x52,
+  0x49,
+  0x46,
+  0x46,
+  0,
+  0,
+  0,
+  0,
+  0x57,
+  0x45,
+  0x42,
+  0x50,
+  ...List<int>.filled(payload, 7),
+];
 
 final class FakeImageCompressor implements ImageCompressor {
   List<int> bytes = fakeWebpBytes();
@@ -41,9 +52,9 @@ final class MediaFakeStep {
   const MediaFakeStep.ok() : this._(MediaFakeBehavior.ok);
   const MediaFakeStep.timeout() : this._(MediaFakeBehavior.timeout);
   const MediaFakeStep.reject(int code, {String reason = ''})
-      : this._(MediaFakeBehavior.reject, statusCode: code, reason: reason);
+    : this._(MediaFakeBehavior.reject, statusCode: code, reason: reason);
   const MediaFakeStep.retryLater(int code)
-      : this._(MediaFakeBehavior.retryLater, statusCode: code);
+    : this._(MediaFakeBehavior.retryLater, statusCode: code);
   final MediaFakeBehavior behavior;
   final int statusCode;
   final String reason;
@@ -65,12 +76,15 @@ final class FakeMediaApi implements MediaApi {
     try {
       final Completer<void>? pending = gate;
       if (pending != null) await pending.future;
-      final MediaFakeStep step =
-          script.isEmpty ? const MediaFakeStep.ok() : script.removeFirst();
+      final MediaFakeStep step = script.isEmpty
+          ? const MediaFakeStep.ok()
+          : script.removeFirst();
       switch (step.behavior) {
         case MediaFakeBehavior.ok:
           final String serverId = stored.putIfAbsent(
-              request.mediaId, () => 'srv-${request.mediaId}');
+            request.mediaId,
+            () => 'srv-${request.mediaId}',
+          );
           return MediaUploaded(serverMediaId: serverId);
         case MediaFakeBehavior.timeout:
           throw TimeoutException('scripted timeout');
@@ -96,8 +110,9 @@ final class MediaTestEnv {
 
   factory MediaTestEnv.create() {
     final TestEnv base = TestEnv.create();
-    final Directory dir =
-        Directory.systemTemp.createTempSync('field_app_media_test_');
+    final Directory dir = Directory.systemTemp.createTempSync(
+      'field_app_media_test_',
+    );
     final MediaFileStore files = MediaFileStore(
       root: () async => Directory('${dir.path}/media'),
     );

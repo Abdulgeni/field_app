@@ -40,26 +40,30 @@ class _BootProblemPageState extends State<BootProblemPage> {
       case BootProblem.keyLost:
         return (
           title: 'Your secure key is missing',
-          body: 'The data on this device is encrypted, and the key that '
+          body:
+              'The data on this device is encrypted, and the key that '
               'unlocks it is no longer available. Anything that was not '
               'yet synced cannot be recovered.',
         );
       case BootProblem.unreadable:
         return (
           title: "Your data can't be opened",
-          body: 'The data on this device could not be unlocked or read. '
+          body:
+              'The data on this device could not be unlocked or read. '
               'Anything that was not yet synced may not be recoverable.',
         );
       case BootProblem.encryptionUnavailable:
         return (
           title: 'Secure storage is unavailable',
-          body: 'This build cannot encrypt data, so it will not store any. '
+          body:
+              'This build cannot encrypt data, so it will not store any. '
               'Please reinstall the app or contact support.',
         );
       case BootProblem.unexpected:
         return (
           title: 'Something went wrong while starting',
-          body: 'Please close the app and open it again. If this keeps '
+          body:
+              'Please close the app and open it again. If this keeps '
               'happening, contact support.',
         );
     }
@@ -111,13 +115,18 @@ class _BootProblemPageState extends State<BootProblemPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Icon(Icons.lock_outline,
-                      size: 40, color: theme.colorScheme.error),
+                  Icon(
+                    Icons.lock_outline,
+                    size: 40,
+                    color: theme.colorScheme.error,
+                  ),
                   const SizedBox(height: 16),
                   Semantics(
                     header: true,
-                    child: Text(text.title,
-                        style: theme.textTheme.headlineSmall),
+                    child: Text(
+                      text.title,
+                      style: theme.textTheme.headlineSmall,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Text(text.body, style: theme.textTheme.bodyLarge),

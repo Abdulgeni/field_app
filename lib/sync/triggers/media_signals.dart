@@ -7,7 +7,10 @@ import 'package:field_app/data/db/app_database.dart';
 Stream<void> mediaInsertSignals(AppDatabase db) {
   return db
       .tableUpdates(
-        TableUpdateQuery.onTable(db.mediaAssets, limitUpdateKind: UpdateKind.insert),
+        TableUpdateQuery.onTable(
+          db.mediaAssets,
+          limitUpdateKind: UpdateKind.insert,
+        ),
       )
       .map<void>((_) {});
 }

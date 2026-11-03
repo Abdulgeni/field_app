@@ -22,12 +22,18 @@ void main() {
   });
 
   test('missing placeholders, bad scheme, empty attribution are reported', () {
-    expect(source(url: 'https://t.example.org/{z}/{x}.png').validate(),
-        contains('the URL template needs {y}'));
-    expect(source(url: 'http://t.example.org/{z}/{x}/{y}.png').validate(),
-        contains('the URL must be a valid https address'));
-    expect(source(attribution: '  ').validate(),
-        contains('attribution text is required'));
+    expect(
+      source(url: 'https://t.example.org/{z}/{x}.png').validate(),
+      contains('the URL template needs {y}'),
+    );
+    expect(
+      source(url: 'http://t.example.org/{z}/{x}/{y}.png').validate(),
+      contains('the URL must be a valid https address'),
+    );
+    expect(
+      source(attribution: '  ').validate(),
+      contains('attribution text is required'),
+    );
   });
 
   test('tileUri substitutes zoom, column and row', () {
@@ -60,7 +66,10 @@ void main() {
   test('buildTileSource returns null for empty or invalid config', () {
     expect(buildTileSource(url: '', attribution: '© X'), isNull);
     expect(
-      buildTileSource(url: 'https://t.example.org/{z}/{x}/{y}.png', attribution: ''),
+      buildTileSource(
+        url: 'https://t.example.org/{z}/{x}/{y}.png',
+        attribution: '',
+      ),
       isNull,
     );
   });

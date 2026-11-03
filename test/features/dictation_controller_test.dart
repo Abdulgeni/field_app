@@ -1,4 +1,3 @@
-
 import 'package:field_app/data/speech/speech_gateway.dart';
 import 'package:field_app/domain/dictation.dart';
 import 'package:field_app/features/dictation/dictation_controller.dart';
@@ -56,13 +55,15 @@ void main() {
     expect((state() as DictationReview).draft, 'half a sentence');
   });
 
-  test('stopping before anything was heard is a "nothing heard" failure',
-      () async {
-    await started();
-    await controller.stop();
-    expect(state(), isA<DictationFailed>());
-    expect((state() as DictationFailed).kind, SpeechFailureKind.noSpeech);
-  });
+  test(
+    'stopping before anything was heard is a "nothing heard" failure',
+    () async {
+      await started();
+      await controller.stop();
+      expect(state(), isA<DictationFailed>());
+      expect((state() as DictationFailed).kind, SpeechFailureKind.noSpeech);
+    },
+  );
 
   test('cancel discards everything and ignores late events', () async {
     await started();
@@ -139,9 +140,13 @@ void main() {
   });
 
   test('states never reveal the words in their string form', () {
-    expect(const DictationReview('top secret').toString(),
-        isNot(contains('secret')));
-    expect(const DictationListening('top secret').toString(),
-        isNot(contains('secret')));
+    expect(
+      const DictationReview('top secret').toString(),
+      isNot(contains('secret')),
+    );
+    expect(
+      const DictationListening('top secret').toString(),
+      isNot(contains('secret')),
+    );
   });
 }

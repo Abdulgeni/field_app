@@ -10,8 +10,10 @@ final class PowerSnapshot {
   });
 
   /// The conservative reading used when power info cannot be read.
-  static const PowerSnapshot unknown =
-      PowerSnapshot(network: NetworkKind.cellular, charging: false);
+  static const PowerSnapshot unknown = PowerSnapshot(
+    network: NetworkKind.cellular,
+    charging: false,
+  );
 
   final NetworkKind network;
   final int? batteryPercent;
@@ -60,22 +62,31 @@ final class BackgroundSyncPolicy {
   SyncDecision decide(PowerSnapshot snapshot) {
     _validate();
     if (snapshot.network == NetworkKind.none) {
-      return const SyncDecision(SyncDecisionKind.defer, DecisionReason.noNetwork);
+      return const SyncDecision(
+        SyncDecisionKind.defer,
+        DecisionReason.noNetwork,
+      );
     }
     if (snapshot.charging) {
       return const SyncDecision(
-          SyncDecisionKind.fullDrain, DecisionReason.charging);
+        SyncDecisionKind.fullDrain,
+        DecisionReason.charging,
+      );
     }
     final int battery = snapshot.batteryPercent ?? fullDrainAbovePercent;
     if (battery <= criticalAtOrBelowPercent) {
       return const SyncDecision(
-          SyncDecisionKind.defer, DecisionReason.batteryCritical);
+        SyncDecisionKind.defer,
+        DecisionReason.batteryCritical,
+      );
     }
     if (snapshot.network == NetworkKind.wifi &&
         battery > fullDrainAbovePercent &&
         !snapshot.batterySaver) {
       return const SyncDecision(
-          SyncDecisionKind.fullDrain, DecisionReason.wifiHealthyBattery);
+        SyncDecisionKind.fullDrain,
+        DecisionReason.wifiHealthyBattery,
+      );
     }
     return SyncDecision(
       SyncDecisionKind.chunk,

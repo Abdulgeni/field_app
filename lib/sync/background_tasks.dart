@@ -69,16 +69,14 @@ Future<bool> executeBackgroundTask({
   }
 }
 
-typedef _Endpoints = ({
-  SyncApi api,
-  PullApi? pull,
-  ReachabilityProbe probe,
-});
+typedef _Endpoints = ({SyncApi api, PullApi? pull, ReachabilityProbe probe});
 
 _Endpoints? _endpoints() {
   if (kDebugMode && _demoRequested) {
-    final DemoSyncApi demo =
-        DemoSyncApi(clock: const SystemClock(), latency: Duration.zero);
+    final DemoSyncApi demo = DemoSyncApi(
+      clock: const SystemClock(),
+      latency: Duration.zero,
+    );
     return (api: demo, pull: demo, probe: const DemoReachabilityProbe());
   }
   return null;

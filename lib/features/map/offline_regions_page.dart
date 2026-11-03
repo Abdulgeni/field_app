@@ -21,8 +21,7 @@ class OfflineRegionsPage extends ConsumerStatefulWidget {
   const OfflineRegionsPage({super.key});
 
   @override
-  ConsumerState<OfflineRegionsPage> createState() =>
-      _OfflineRegionsPageState();
+  ConsumerState<OfflineRegionsPage> createState() => _OfflineRegionsPageState();
 }
 
 class _OfflineRegionsPageState extends ConsumerState<OfflineRegionsPage> {
@@ -49,11 +48,13 @@ class _OfflineRegionsPageState extends ConsumerState<OfflineRegionsPage> {
       builder: (BuildContext context) => _DownloadAreaDialog(source: source),
     );
     if (request == null || !mounted) return;
-    await _run(source,
-        name: request.name,
-        bounds: request.bounds,
-        minZoom: request.minZoom,
-        maxZoom: request.maxZoom);
+    await _run(
+      source,
+      name: request.name,
+      bounds: request.bounds,
+      minZoom: request.minZoom,
+      maxZoom: request.maxZoom,
+    );
   }
 
   Future<void> _run(
@@ -72,19 +73,20 @@ class _OfflineRegionsPageState extends ConsumerState<OfflineRegionsPage> {
     });
     String message;
     try {
-      final RegionDownloadResult result =
-          await ref.read(regionDownloadServiceProvider).download(
-                source: source,
-                name: name,
-                bounds: bounds,
-                minZoom: minZoom,
-                maxZoom: maxZoom,
-                resumeRegionId: resumeId,
-                cancel: token,
-                onProgress: (DownloadProgress progress) {
-                  if (mounted) setState(() => _progress = progress);
-                },
-              );
+      final RegionDownloadResult result = await ref
+          .read(regionDownloadServiceProvider)
+          .download(
+            source: source,
+            name: name,
+            bounds: bounds,
+            minZoom: minZoom,
+            maxZoom: maxZoom,
+            resumeRegionId: resumeId,
+            cancel: token,
+            onProgress: (DownloadProgress progress) {
+              if (mounted) setState(() => _progress = progress);
+            },
+          );
       switch (result.result.outcome) {
         case DownloadOutcome.complete:
           message = 'Map area downloaded';
@@ -148,8 +150,9 @@ class _OfflineRegionsPageState extends ConsumerState<OfflineRegionsPage> {
         ),
       );
     }
-    final AsyncValue<List<OfflineRegion>> regions =
-        ref.watch(offlineRegionsProvider);
+    final AsyncValue<List<OfflineRegion>> regions = ref.watch(
+      offlineRegionsProvider,
+    );
     return Scaffold(
       appBar: AppBar(title: const Text('Offline maps')),
       body: Column(
@@ -173,7 +176,8 @@ class _OfflineRegionsPageState extends ConsumerState<OfflineRegionsPage> {
                   return const EmptyState(
                     icon: Icons.download_for_offline_outlined,
                     title: 'No offline areas yet',
-                    message: 'Download the area you will work in while you '
+                    message:
+                        'Download the area you will work in while you '
                         'have a connection, so the map works without one.',
                   );
                 }
@@ -186,14 +190,16 @@ class _OfflineRegionsPageState extends ConsumerState<OfflineRegionsPage> {
                     return _RegionTile(
                       region: region,
                       busy: _busy,
-                      onResume: () => unawaited(_run(
-                        source,
-                        name: region.name,
-                        bounds: region.bounds,
-                        minZoom: region.minZoom,
-                        maxZoom: region.maxZoom,
-                        resumeId: region.id,
-                      )),
+                      onResume: () => unawaited(
+                        _run(
+                          source,
+                          name: region.name,
+                          bounds: region.bounds,
+                          minZoom: region.minZoom,
+                          maxZoom: region.maxZoom,
+                          resumeId: region.id,
+                        ),
+                      ),
                       onDelete: () => unawaited(_delete(region)),
                     );
                   },
@@ -339,10 +345,8 @@ class _DownloadAreaDialogState extends ConsumerState<_DownloadAreaDialog> {
     return options.isEmpty ? <int>[widget.source.maxZoom] : options;
   }
 
-  int get _minZoom => math.max(
-        widget.source.minZoom,
-        math.min(regionMinZoom, _maxZoom),
-      );
+  int get _minZoom =>
+      math.max(widget.source.minZoom, math.min(regionMinZoom, _maxZoom));
 
   @override
   void dispose() {
@@ -428,8 +432,7 @@ class _DownloadAreaDialogState extends ConsumerState<_DownloadAreaDialog> {
             ),
             if (_note != null) ...<Widget>[
               const SizedBox(height: 4),
-              Text(_note ?? '',
-                  style: Theme.of(context).textTheme.bodySmall),
+              Text(_note ?? '', style: Theme.of(context).textTheme.bodySmall),
             ],
             const SizedBox(height: 12),
             DropdownButtonFormField<double>(
@@ -448,8 +451,7 @@ class _DownloadAreaDialogState extends ConsumerState<_DownloadAreaDialog> {
             const SizedBox(height: 12),
             DropdownButtonFormField<int>(
               initialValue: _maxZoom,
-              decoration:
-                  const InputDecoration(labelText: 'Detail (max zoom)'),
+              decoration: const InputDecoration(labelText: 'Detail (max zoom)'),
               items: <DropdownMenuItem<int>>[
                 for (final int z in _zoomOptions)
                   DropdownMenuItem<int>(value: z, child: Text('$z')),
@@ -461,9 +463,8 @@ class _DownloadAreaDialogState extends ConsumerState<_DownloadAreaDialog> {
             Text(
               plan != null
                   ? 'About ${plan.tileCount} tiles '
-                      '(~${formatBytes(plan.estimatedBytes)})'
-                  : (planned.problem ??
-                      'Set your location to see the size.'),
+                        '(~${formatBytes(plan.estimatedBytes)})'
+                  : (planned.problem ?? 'Set your location to see the size.'),
               style: Theme.of(context).textTheme.bodyMedium,
             ),
           ],

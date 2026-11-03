@@ -17,29 +17,37 @@ void main() {
   setUp(() async {
     env = TestEnv.create();
     final applier = RemoteApplier(
-        db: env.db, ids: SequentialIdGenerator(prefix: 'c'));
-    await applier.apply(remoteForm(
-      id: 'form-1',
-      version: 1,
-      ts: 1,
-      op: OutboxOpType.create,
-      fields: {'name': 'Survey'},
-    ));
-    await applier.apply(remoteRecord(
-      id: 'rec-1',
-      version: 1,
-      ts: 2,
-      op: OutboxOpType.create,
-      formId: 'form-1',
-      fields: {'field_1': 'base'},
-    ));
+      db: env.db,
+      ids: SequentialIdGenerator(prefix: 'c'),
+    );
+    await applier.apply(
+      remoteForm(
+        id: 'form-1',
+        version: 1,
+        ts: 1,
+        op: OutboxOpType.create,
+        fields: {'name': 'Survey'},
+      ),
+    );
+    await applier.apply(
+      remoteRecord(
+        id: 'rec-1',
+        version: 1,
+        ts: 2,
+        op: OutboxOpType.create,
+        formId: 'form-1',
+        fields: {'field_1': 'base'},
+      ),
+    );
     await env.records.updateRecord('rec-1', {'field_1': 'mine'});
-    await applier.apply(remoteRecord(
-      id: 'rec-1',
-      version: 3,
-      ts: 3,
-      fields: {'field_1': 'theirs'},
-    ));
+    await applier.apply(
+      remoteRecord(
+        id: 'rec-1',
+        version: 3,
+        ts: 3,
+        fields: {'field_1': 'theirs'},
+      ),
+    );
     item = await env.db.select(env.db.manualReviewItems).getSingle();
     repo = ReviewRepository(
       db: env.db,
@@ -50,45 +58,54 @@ void main() {
   });
   tearDown(() => env.dispose());
 
-  Future<ManualReviewItem> reloaded() =>
-      (env.db.select(env.db.manualReviewItems)
-            ..where((t) => t.id.equals(item.id)))
-          .getSingle();
+  Future<ManualReviewItem> reloaded() => (env.db.select(
+    env.db.manualReviewItems,
+  )..where((t) => t.id.equals(item.id))).getSingle();
 
-  test('keep theirs resolves without a write, keeps local text in history',
-      () async {
-    final done = await repo.resolve(item.id, ReviewResolution.keptRemote);
-    expect(done, isTrue);
-    expect((await reloaded()).status, ReviewStatus.resolved);
-    expect(await env.outbox(), isEmpty);
-    final rows = await env.db.select(env.db.conflictHistories).get();
-    expect(rows, hasLength(1));
-    expect(rows.single.losingValue, '"mine"');
-    expect(rows.single.outcome, ConflictOutcome.discardedByReviewer);
-  });
+  test(
+    'keep theirs resolves without a write, keeps local text in history',
+    () async {
+      final done = await repo.resolve(item.id, ReviewResolution.keptRemote);
+      expect(done, isTrue);
+      expect((await reloaded()).status, ReviewStatus.resolved);
+      expect(await env.outbox(), isEmpty);
+      final rows = await env.db.select(env.db.conflictHistories).get();
+      expect(rows, hasLength(1));
+      expect(rows.single.losingValue, '"mine"');
+      expect(rows.single.outcome, ConflictOutcome.discardedByReviewer);
+    },
+  );
 
-  test('keep mine writes through outbox and keeps remote text in history',
-      () async {
-    final done = await repo.resolve(item.id, ReviewResolution.keptLocal);
-    expect(done, isTrue);
-    final ops = await env.outbox();
-    expect(ops, hasLength(1));
-    expect(ops.single.payload, '{"fields":{"field_1":"mine"}}');
-    final rows = await env.db.select(env.db.conflictHistories).get();
-    expect(rows, hasLength(1));
-    expect(rows.single.losingValue, '"theirs"');
-  });
+  test(
+    'keep mine writes through outbox and keeps remote text in history',
+    () async {
+      final done = await repo.resolve(item.id, ReviewResolution.keptLocal);
+      expect(done, isTrue);
+      final ops = await env.outbox();
+      expect(ops, hasLength(1));
+      expect(ops.single.payload, '{"fields":{"field_1":"mine"}}');
+      final rows = await env.db.select(env.db.conflictHistories).get();
+      expect(rows, hasLength(1));
+      expect(rows.single.losingValue, '"theirs"');
+    },
+  );
 
   test('custom value writes and both old versions preserved', () async {
     final done = await repo.resolve(
-        item.id, ReviewResolution.custom, customValue: 'both');
+      item.id,
+      ReviewResolution.custom,
+      customValue: 'both',
+    );
     expect(done, isTrue);
-    expect((await env.outbox()).single.payload,
-        '{"fields":{"field_1":"both"}}');
-    final losers = (await env.db.select(env.db.conflictHistories).get())
-        .map((r) => r.losingValue)
-        .toList()
-      ..sort();
+    expect(
+      (await env.outbox()).single.payload,
+      '{"fields":{"field_1":"both"}}',
+    );
+    final losers =
+        (await env.db.select(env.db.conflictHistories).get())
+            .map((r) => r.losingValue)
+            .toList()
+          ..sort();
     expect(losers, ['"mine"', '"theirs"']);
   });
 

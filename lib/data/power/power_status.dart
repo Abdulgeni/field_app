@@ -31,16 +31,17 @@ bool isChargingState(BatteryState state) {
 /// connectivity_plus.
 final class PlusPowerStatusSource implements PowerStatusSource {
   PlusPowerStatusSource({Battery? battery, Connectivity? connectivity})
-      : _battery = battery ?? Battery(),
-        _connectivity = connectivity ?? Connectivity();
+    : _battery = battery ?? Battery(),
+      _connectivity = connectivity ?? Connectivity();
 
   final Battery _battery;
   final Connectivity _connectivity;
 
   @override
   Future<PowerSnapshot> read() async {
-    final NetworkKind network =
-        networkKindFrom(await _connectivity.checkConnectivity());
+    final NetworkKind network = networkKindFrom(
+      await _connectivity.checkConnectivity(),
+    );
     int? level;
     try {
       final int raw = await _battery.batteryLevel;

@@ -12,13 +12,15 @@ void main() {
       expect(cleanDraft('  \n '), '');
     });
 
-    test('keeps at most maxDraftChars characters without splitting symbols',
-        () {
-      final String long = '😀' * (maxDraftChars + 50);
-      final String cleaned = cleanDraft(long);
-      expect(cleaned.runes.length, maxDraftChars);
-      expect(cleaned.runes.every((int r) => r == 0x1F600), isTrue);
-    });
+    test(
+      'keeps at most maxDraftChars characters without splitting symbols',
+      () {
+        final String long = '😀' * (maxDraftChars + 50);
+        final String cleaned = cleanDraft(long);
+        expect(cleaned.runes.length, maxDraftChars);
+        expect(cleaned.runes.every((int r) => r == 0x1F600), isTrue);
+      },
+    );
   });
 
   group('mergeDraft', () {
@@ -63,22 +65,34 @@ void main() {
 
   group('speechFailureFromError', () {
     test('maps the known message families', () {
-      expect(speechFailureFromError('error_permission'),
-          SpeechFailureKind.permissionDenied);
-      expect(speechFailureFromError('error_language_unavailable'),
-          SpeechFailureKind.onDeviceUnavailable);
-      expect(speechFailureFromError('error_network'),
-          SpeechFailureKind.onDeviceUnavailable);
+      expect(
+        speechFailureFromError('error_permission'),
+        SpeechFailureKind.permissionDenied,
+      );
+      expect(
+        speechFailureFromError('error_language_unavailable'),
+        SpeechFailureKind.onDeviceUnavailable,
+      );
+      expect(
+        speechFailureFromError('error_network'),
+        SpeechFailureKind.onDeviceUnavailable,
+      );
       expect(speechFailureFromError('error_busy'), SpeechFailureKind.busy);
-      expect(speechFailureFromError('error_no_match'),
-          SpeechFailureKind.noSpeech);
+      expect(
+        speechFailureFromError('error_no_match'),
+        SpeechFailureKind.noSpeech,
+      );
     });
 
     test('matching is case-insensitive and unknown messages are unknown', () {
-      expect(speechFailureFromError('ERROR_PERMISSION'),
-          SpeechFailureKind.permissionDenied);
-      expect(speechFailureFromError('something odd'),
-          SpeechFailureKind.unknown);
+      expect(
+        speechFailureFromError('ERROR_PERMISSION'),
+        SpeechFailureKind.permissionDenied,
+      );
+      expect(
+        speechFailureFromError('something odd'),
+        SpeechFailureKind.unknown,
+      );
     });
   });
 

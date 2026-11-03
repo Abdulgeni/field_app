@@ -43,10 +43,10 @@ final class GeoBounds {
     required double west,
     required double north,
     required double east,
-  })  : south = _checkLat(south),
-        west = _checkLng(west),
-        north = _checkLat(north),
-        east = _checkLng(east) {
+  }) : south = _checkLat(south),
+       west = _checkLng(west),
+       north = _checkLat(north),
+       east = _checkLng(east) {
     if (this.south >= this.north) {
       throw ArgumentError('south must be below north');
     }
@@ -134,11 +134,7 @@ int countTiles(GeoBounds bounds, int minZoom, int maxZoom) {
   return total;
 }
 
-Iterable<TileCoord> tilesFor(
-  GeoBounds bounds,
-  int minZoom,
-  int maxZoom,
-) sync* {
+Iterable<TileCoord> tilesFor(GeoBounds bounds, int minZoom, int maxZoom) sync* {
   for (int z = minZoom; z <= maxZoom; z++) {
     final r = tileRange(bounds, z);
     for (int x = r.xMin; x <= r.xMax; x++) {

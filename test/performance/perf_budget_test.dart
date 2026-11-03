@@ -46,8 +46,11 @@ void main() {
   test('PERF: planning and walking a 5000-tile region stays under 1 s', () {
     final GeoBounds bounds = GeoBounds.around(GeoPoint(9.0, 38.75), 8);
     final Stopwatch watch = Stopwatch()..start();
-    final RegionPlan plan =
-        RegionPlan(bounds: bounds, minZoom: 10, maxZoom: 15);
+    final RegionPlan plan = RegionPlan(
+      bounds: bounds,
+      minZoom: 10,
+      maxZoom: 15,
+    );
     int walked = 0;
     for (final TileCoord tile in plan.tiles) {
       walked += tile.z > 0 ? 1 : 0;
@@ -94,8 +97,10 @@ void main() {
       'ops, stay within budget', () async {
     final TestEnv env = TestEnv.create();
     addTearDown(env.dispose);
-    final String formId =
-        await env.forms.createForm(name: 'Survey', definitionJson: '{}');
+    final String formId = await env.forms.createForm(
+      name: 'Survey',
+      definitionJson: '{}',
+    );
     for (int i = 0; i < 300; i++) {
       await env.records.createRecord(
         formId: formId,
@@ -135,12 +140,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          formProvider('f1').overrideWith(
-            (ref) => Stream<FieldForm?>.value(fixtureForm()),
-          ),
-          recordItemsProvider('f1').overrideWith(
-            (ref) => Stream<List<RecordListItem>>.value(items),
-          ),
+          formProvider('f1')
+              .overrideWith((ref) => Stream<FieldForm?>.value(fixtureForm())),
+          recordItemsProvider('f1')
+              .overrideWith((ref) => Stream<List<RecordListItem>>.value(items)),
           retryRecordSyncProvider.overrideWithValue((String id) async {}),
         ],
         child: MaterialApp(

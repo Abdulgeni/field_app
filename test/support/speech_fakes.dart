@@ -23,7 +23,10 @@ final class FakeSpeechGateway implements SpeechGateway {
   }
 
   @override
-  Stream<SpeechEvent> listen({required Duration maxDuration, String? localeId}) {
+  Stream<SpeechEvent> listen({
+    required Duration maxDuration,
+    String? localeId,
+  }) {
     listenCalls++;
     final StreamController<SpeechEvent> controller =
         StreamController<SpeechEvent>();

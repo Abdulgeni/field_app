@@ -36,8 +36,9 @@ void main() {
   }
 
   Future<FieldForm> form(String id) {
-    return (env.db.select(env.db.fieldForms)..where((t) => t.id.equals(id)))
-        .getSingle();
+    return (env.db.select(
+      env.db.fieldForms,
+    )..where((t) => t.id.equals(id))).getSingle();
   }
 
   Future<String> newForm(String name) {
@@ -174,13 +175,18 @@ void main() {
       }
 
       for (final int code in <int>[400, 401, 403, 404, 409, 410, 413, 422]) {
-        expect(await statusAfter(FakeStep.reject(code)), OutboxStatus.dead,
-            reason: 'HTTP $code');
+        expect(
+          await statusAfter(FakeStep.reject(code)),
+          OutboxStatus.dead,
+          reason: 'HTTP $code',
+        );
       }
       for (final int code in <int>[408, 429, 500, 502, 503, 504]) {
-        expect(await statusAfter(FakeStep.retryLater(code)),
-            OutboxStatus.pending,
-            reason: 'HTTP $code');
+        expect(
+          await statusAfter(FakeStep.retryLater(code)),
+          OutboxStatus.pending,
+          reason: 'HTTP $code',
+        );
       }
     });
 
@@ -233,8 +239,7 @@ void main() {
         await newForm('F$i');
       }
       final FakeConnectivity connectivity = FakeConnectivity();
-      final StreamController<void> signals =
-          StreamController<void>.broadcast();
+      final StreamController<void> signals = StreamController<void>.broadcast();
       final ManualScheduler scheduler = ManualScheduler(env.clock);
       final SyncCoordinator coordinator = SyncCoordinator(
         drainer: drainer(),
@@ -289,14 +294,13 @@ void main() {
       unawaited(drainer().drain());
       await pumpUntil(() => server.appliedCount == 2);
       final List<OutboxOp> mid = await env.outbox();
-      expect(
-        mid.map((OutboxOp o) => o.status).toList(),
-        <OutboxStatus>[OutboxStatus.inflight, OutboxStatus.pending],
-      );
+      expect(mid.map((OutboxOp o) => o.status).toList(), <OutboxStatus>[
+        OutboxStatus.inflight,
+        OutboxStatus.pending,
+      ]);
 
       final FakeConnectivity connectivity = FakeConnectivity();
-      final StreamController<void> signals =
-          StreamController<void>.broadcast();
+      final StreamController<void> signals = StreamController<void>.broadcast();
       final SyncCoordinator coordinator = SyncCoordinator(
         drainer: drainer(),
         connectivity: connectivity,
@@ -313,10 +317,12 @@ void main() {
 
         expect(await env.outbox(), isEmpty);
         expect(server.appliedCount, 3);
-        expect(
-          server.pushLog,
-          <String>[ops[0].opId, ops[1].opId, ops[1].opId, ops[2].opId],
-        );
+        expect(server.pushLog, <String>[
+          ops[0].opId,
+          ops[1].opId,
+          ops[1].opId,
+          ops[2].opId,
+        ]);
       } finally {
         await coordinator.dispose();
         await connectivity.close();

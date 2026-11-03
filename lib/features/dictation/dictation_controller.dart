@@ -48,8 +48,9 @@ final class DictationController {
   final Duration maxDuration;
   final String? localeId;
 
-  final ValueNotifier<DictationState> state =
-      ValueNotifier<DictationState>(const DictationIdle());
+  final ValueNotifier<DictationState> state = ValueNotifier<DictationState>(
+    const DictationIdle(),
+  );
 
   final SpeechGateway _gateway;
   final AppLogger _log = AppLogger('speech');
@@ -171,8 +172,10 @@ final class DictationController {
 
   void _fail(SpeechFailureKind kind) {
     unawaited(_endSubscription());
-    _log.info('dictation failed',
-        fields: <String, Object?>{'status': kind.name});
+    _log.info(
+      'dictation failed',
+      fields: <String, Object?>{'status': kind.name},
+    );
     _set(DictationFailed(kind));
   }
 

@@ -32,7 +32,9 @@ void main() {
   setUp(() {
     env = TestEnv.create();
     applier = RemoteApplier(
-        db: env.db, ids: SequentialIdGenerator(prefix: 'c'));
+      db: env.db,
+      ids: SequentialIdGenerator(prefix: 'c'),
+    );
     pullApi = FakePullApi();
     worker = PullWorker(db: env.db, api: pullApi, applier: applier);
     server = FakeServer();
@@ -54,26 +56,31 @@ void main() {
       'field_2': 'other',
     },
   }) async {
-    await applier.apply(remoteForm(
-      id: 'form-1',
-      version: 1,
-      ts: 1,
-      op: OutboxOpType.create,
-      fields: <String, Object?>{'name': 'Survey'},
-    ));
-    await applier.apply(remoteRecord(
-      id: 'rec-1',
-      version: 1,
-      ts: 2,
-      op: OutboxOpType.create,
-      formId: 'form-1',
-      fields: fields,
-    ));
+    await applier.apply(
+      remoteForm(
+        id: 'form-1',
+        version: 1,
+        ts: 1,
+        op: OutboxOpType.create,
+        fields: <String, Object?>{'name': 'Survey'},
+      ),
+    );
+    await applier.apply(
+      remoteRecord(
+        id: 'rec-1',
+        version: 1,
+        ts: 2,
+        op: OutboxOpType.create,
+        formId: 'form-1',
+        fields: fields,
+      ),
+    );
   }
 
   Future<FieldRecord> record([String id = 'rec-1']) {
-    return (env.db.select(env.db.fieldRecords)..where((t) => t.id.equals(id)))
-        .getSingle();
+    return (env.db.select(
+      env.db.fieldRecords,
+    )..where((t) => t.id.equals(id))).getSingle();
   }
 
   Future<List<ConflictHistory>> history() =>
@@ -84,70 +91,75 @@ void main() {
 
   // ---------------------------------------------------------- contract 4
   group('CONTRACT 4: delete vs edit', () {
-    test('CONTRACT 4: a remote delete beats a pending local edit, keeps its '
-        'text, and a stale edit replayed later never resurrects the record',
-        () async {
-      await seed();
-      await env.records.updateRecord(
-        'rec-1',
-        <String, Object?>{'field_1': 'my unsynced words'},
-      );
-      pullApi.pages.add(pullPage(
-        <RemoteChange>[
-          remoteRecord(id: 'rec-1', version: 2, ts: 5, op: OutboxOpType.delete),
-        ],
-        next: 'c1',
-      ));
+    test(
+      'CONTRACT 4: a remote delete beats a pending local edit, keeps its '
+      'text, and a stale edit replayed later never resurrects the record',
+      () async {
+        await seed();
+        await env.records.updateRecord('rec-1', <String, Object?>{
+          'field_1': 'my unsynced words',
+        });
+        pullApi.pages.add(
+          pullPage(<RemoteChange>[
+            remoteRecord(
+              id: 'rec-1',
+              version: 2,
+              ts: 5,
+              op: OutboxOpType.delete,
+            ),
+          ], next: 'c1'),
+        );
 
-      await worker.pull();
+        await worker.pull();
 
-      expect((await record()).deletedAt, serverTime(5));
-      expect(await env.outbox(), isEmpty);
-      expect(
-        (await history()).map((ConflictHistory h) => h.losingValue),
-        <String>['"my unsynced words"'],
-      );
+        expect((await record()).deletedAt, serverTime(5));
+        expect(await env.outbox(), isEmpty);
+        expect(
+          (await history()).map((ConflictHistory h) => h.losingValue),
+          <String>['"my unsynced words"'],
+        );
 
-      final RemoteChange stale = remoteRecord(
-        id: 'rec-1',
-        version: 3,
-        ts: 3,
-        fields: <String, Object?>{'field_1': 'ghost'},
-      );
-      pullApi.pages.add(pullPage(<RemoteChange>[stale], next: 'c2'));
-      await worker.pull();
+        final RemoteChange stale = remoteRecord(
+          id: 'rec-1',
+          version: 3,
+          ts: 3,
+          fields: <String, Object?>{'field_1': 'ghost'},
+        );
+        pullApi.pages.add(pullPage(<RemoteChange>[stale], next: 'c2'));
+        await worker.pull();
 
-      final FieldRecord row = await record();
-      expect(row.deletedAt, isNotNull);
-      // A tombstoned record'''s data is best-effort; the contract is the tombstone
-    // and the preserved history. Verify the field value is NOT the ghost
-    // from the stale edit (which would mean resurrection).
-    expect(decodeRecordData(row.dataJson)['field_1'], isNot('ghost'));
-      expect(await history(), hasLength(2));
-      await expectLater(
-        env.records
-            .updateRecord('rec-1', <String, Object?>{'field_1': 'again'}),
-        throwsA(isA<EntityDeletedException>()),
-      );
-      await drainer().drain();
-      expect(server.pushLog, isEmpty);
-    });
+        final FieldRecord row = await record();
+        expect(row.deletedAt, isNotNull);
+        // A tombstoned record'''s data is best-effort; the contract is the tombstone
+        // and the preserved history. Verify the field value is NOT the ghost
+        // from the stale edit (which would mean resurrection).
+        expect(decodeRecordData(row.dataJson)['field_1'], isNot('ghost'));
+        expect(await history(), hasLength(2));
+        await expectLater(
+          env.records.updateRecord('rec-1', <String, Object?>{
+            'field_1': 'again',
+          }),
+          throwsA(isA<EntityDeletedException>()),
+        );
+        await drainer().drain();
+        expect(server.pushLog, isEmpty);
+      },
+    );
 
     test('CONTRACT 4: a local delete wins over a remote edit, is sent to the '
         'server, and the record stays deleted', () async {
       await seed();
       await env.records.deleteRecord('rec-1');
-      pullApi.pages.add(pullPage(
-        <RemoteChange>[
+      pullApi.pages.add(
+        pullPage(<RemoteChange>[
           remoteRecord(
             id: 'rec-1',
             version: 2,
             ts: 3,
             fields: <String, Object?>{'field_1': 'remote words'},
           ),
-        ],
-        next: 'c1',
-      ));
+        ], next: 'c1'),
+      );
 
       await worker.pull();
       await drainer().drain();
@@ -204,12 +216,14 @@ void main() {
         <String, String>{for (int i = 0; i < 50; i++) 'key-$i': 'value-$i'},
       );
       expect(await userVersion(db), 2);
-      final List<String> names = (await db
-              .customSelect(
-                  "SELECT name FROM sqlite_master WHERE type = 'table'")
-              .get())
-          .map((row) => row.read<String>('name'))
-          .toList();
+      final List<String> names =
+          (await db
+                  .customSelect(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'",
+                  )
+                  .get())
+              .map((row) => row.read<String>('name'))
+              .toList();
       expect(
         names,
         containsAll(<String>[
@@ -240,40 +254,48 @@ void main() {
 
   // ---------------------------------------------------------- contract 7
   group('CONTRACT 7: conflict handling', () {
-    test('CONTRACT 7: edits to different fields merge with no review',
-        () async {
-      await seed();
-      await env.records
-          .updateRecord('rec-1', <String, Object?>{'field_1': 'mine'});
+    test(
+      'CONTRACT 7: edits to different fields merge with no review',
+      () async {
+        await seed();
+        await env.records.updateRecord('rec-1', <String, Object?>{
+          'field_1': 'mine',
+        });
 
-      await applier.apply(remoteRecord(
-        id: 'rec-1',
-        version: 2,
-        ts: 3,
-        fields: <String, Object?>{'field_2': 'remote2'},
-      ));
+        await applier.apply(
+          remoteRecord(
+            id: 'rec-1',
+            version: 2,
+            ts: 3,
+            fields: <String, Object?>{'field_2': 'remote2'},
+          ),
+        );
 
-      expect(
-        decodeRecordData((await record()).dataJson),
-        <String, Object?>{'field_1': 'mine', 'field_2': 'remote2'},
-      );
-      expect(await reviews(), isEmpty);
-    });
+        expect(decodeRecordData((await record()).dataJson), <String, Object?>{
+          'field_1': 'mine',
+          'field_2': 'remote2',
+        });
+        expect(await reviews(), isEmpty);
+      },
+    );
 
     test('CONTRACT 7: same-field collision goes to manual review with full '
         'provenance', () async {
       await seed();
-      await env.records
-          .updateRecord('rec-1', <String, Object?>{'field_1': 'mine'});
+      await env.records.updateRecord('rec-1', <String, Object?>{
+        'field_1': 'mine',
+      });
 
-      await applier.apply(remoteRecord(
-        id: 'rec-1',
-        version: 2,
-        ts: 3,
-        fields: <String, Object?>{'field_1': 'theirs'},
-        device: 'dev-remote',
-        user: 'user-remote',
-      ));
+      await applier.apply(
+        remoteRecord(
+          id: 'rec-1',
+          version: 2,
+          ts: 3,
+          fields: <String, Object?>{'field_1': 'theirs'},
+          device: 'dev-remote',
+          user: 'user-remote',
+        ),
+      );
 
       final ManualReviewItem item = (await reviews()).single;
       expect(item.localValue, '"mine"');
@@ -289,11 +311,13 @@ void main() {
       const String t2 = 'emoji 😀 and\ttab';
       const String t3 = '  padded  ';
       const String t4 = 'say "hi" & <b>bold</b>';
-      await seed(fields: const <String, Object?>{
-        'field_1': 'base',
-        'field_2': 'other',
-        'field_3': 'third',
-      });
+      await seed(
+        fields: const <String, Object?>{
+          'field_1': 'base',
+          'field_2': 'other',
+          'field_3': 'third',
+        },
+      );
       final ReviewRepository repo = ReviewRepository(
         db: env.db,
         writer: env.writer,
@@ -301,24 +325,29 @@ void main() {
         ids: SequentialIdGenerator(prefix: 'h'),
       );
 
-      await applier.apply(remoteRecord(
-        id: 'rec-1',
-        version: 2,
-        ts: 10,
-        fields: <String, Object?>{'field_1': 'new'},
-      ));
-      await applier.apply(remoteRecord(
-        id: 'rec-1',
-        version: 3,
-        ts: 5,
-        fields: <String, Object?>{'field_1': t1},
-      ));
+      await applier.apply(
+        remoteRecord(
+          id: 'rec-1',
+          version: 2,
+          ts: 10,
+          fields: <String, Object?>{'field_1': 'new'},
+        ),
+      );
+      await applier.apply(
+        remoteRecord(
+          id: 'rec-1',
+          version: 3,
+          ts: 5,
+          fields: <String, Object?>{'field_1': t1},
+        ),
+      );
 
-      await env.records
-          .updateRecord('rec-1', <String, Object?>{'field_2': t2});
+      await env.records.updateRecord('rec-1', <String, Object?>{'field_2': t2});
       final OutboxOp op = (await env.outbox()).last;
-      await OutboxStore(db: env.db, ids: SequentialIdGenerator(prefix: 'rv'))
-          .applyAck(
+      await OutboxStore(
+        db: env.db,
+        ids: SequentialIdGenerator(prefix: 'rv'),
+      ).applyAck(
         op,
         PushAck(
           serverVersion: 4,
@@ -337,29 +366,35 @@ void main() {
       final ManualReviewItem reviewB = (await reviews()).single;
       await repo.resolve(reviewB.id, ReviewResolution.keptRemote);
 
-      await env.records
-          .updateRecord('rec-1', <String, Object?>{'field_3': t3});
-      await applier.apply(remoteRecord(
-        id: 'rec-1',
-        version: 5,
-        ts: 30,
-        fields: <String, Object?>{'field_3': 'REMOTE-C'},
-      ));
-      final ManualReviewItem reviewC = (await reviews())
-          .firstWhere((ManualReviewItem i) => i.fieldName == 'field_3');
-      await repo.resolve(reviewC.id, ReviewResolution.custom,
-          customValue: 'MERGED-C');
+      await env.records.updateRecord('rec-1', <String, Object?>{'field_3': t3});
+      await applier.apply(
+        remoteRecord(
+          id: 'rec-1',
+          version: 5,
+          ts: 30,
+          fields: <String, Object?>{'field_3': 'REMOTE-C'},
+        ),
+      );
+      final ManualReviewItem reviewC = (await reviews()).firstWhere(
+        (ManualReviewItem i) => i.fieldName == 'field_3',
+      );
+      await repo.resolve(
+        reviewC.id,
+        ReviewResolution.custom,
+        customValue: 'MERGED-C',
+      );
 
-      await applier.apply(remoteRecord(
-        id: 'rec-2',
-        version: 1,
-        ts: 3,
-        op: OutboxOpType.create,
-        formId: 'form-1',
-        fields: <String, Object?>{'field_1': 'x'},
-      ));
-      await env.records
-          .updateRecord('rec-2', <String, Object?>{'field_1': t4});
+      await applier.apply(
+        remoteRecord(
+          id: 'rec-2',
+          version: 1,
+          ts: 3,
+          op: OutboxOpType.create,
+          formId: 'form-1',
+          fields: <String, Object?>{'field_1': 'x'},
+        ),
+      );
+      await env.records.updateRecord('rec-2', <String, Object?>{'field_1': t4});
       await applier.apply(
         remoteRecord(id: 'rec-2', version: 2, ts: 6, op: OutboxOpType.delete),
       );
@@ -367,8 +402,15 @@ void main() {
       final Set<String> stored = await storedStrings(env.db);
       expect(
         stored,
-        containsAll(
-            <String>[t1, t2, t3, t4, 'THEIRS-B', 'REMOTE-C', 'MERGED-C']),
+        containsAll(<String>[
+          t1,
+          t2,
+          t3,
+          t4,
+          'THEIRS-B',
+          'REMOTE-C',
+          'MERGED-C',
+        ]),
       );
     });
   });
@@ -378,14 +420,20 @@ void main() {
     test('CONTRACT 8: outbox rows keep their creation order whatever the '
         'device clock says', () async {
       env.clock.set(DateTime.utc(2030));
-      final String a =
-          await env.forms.createForm(name: 'A', definitionJson: '{}');
+      final String a = await env.forms.createForm(
+        name: 'A',
+        definitionJson: '{}',
+      );
       env.clock.set(DateTime.utc(2000));
-      final String b =
-          await env.forms.createForm(name: 'B', definitionJson: '{}');
+      final String b = await env.forms.createForm(
+        name: 'B',
+        definitionJson: '{}',
+      );
       env.clock.set(DateTime.utc(2100));
-      final String c =
-          await env.forms.createForm(name: 'C', definitionJson: '{}');
+      final String c = await env.forms.createForm(
+        name: 'C',
+        definitionJson: '{}',
+      );
 
       final List<OutboxOp> ops = await env.outbox();
       await drainer().drain();
@@ -400,18 +448,18 @@ void main() {
     test('CONTRACT 8: acknowledged changes are stamped with SERVER time, not '
         'the device clock', () async {
       env.clock.set(DateTime.utc(2099));
-      final String formId =
-          await env.forms.createForm(name: 'S', definitionJson: '{}');
+      final String formId = await env.forms.createForm(
+        name: 'S',
+        definitionJson: '{}',
+      );
       final String recordId = await env.records.createRecord(
         formId: formId,
         fields: <String, Object?>{'a': '1'},
       );
       final OutboxOp op = (await env.outbox()).last;
 
-      await OutboxStore(db: env.db).applyAck(
-        op,
-        PushAck(serverVersion: 1, serverTs: serverTime(5)),
-      );
+      await OutboxStore(db: env.db)
+          .applyAck(op, PushAck(serverVersion: 1, serverTs: serverTime(5)));
 
       final FieldRecord row = await record(recordId);
       expect(row.serverUpdatedAt, serverTime(5));
@@ -429,8 +477,10 @@ void main() {
 
     test('CONTRACT 10: when the outbox insert fails, record create/update/'
         'delete and form create all roll back', () async {
-      final String formId =
-          await env.forms.createForm(name: 'Survey', definitionJson: '{}');
+      final String formId = await env.forms.createForm(
+        name: 'Survey',
+        definitionJson: '{}',
+      );
       final String recordId = await env.records.createRecord(
         formId: formId,
         fields: <String, Object?>{'a': '1'},
@@ -441,15 +491,16 @@ void main() {
 
       await expectLater(
         env.records.createRecord(
-            formId: formId, fields: <String, Object?>{'a': 'x'}),
+          formId: formId,
+          fields: <String, Object?>{'a': 'x'},
+        ),
         throwsA(anything),
       );
       await expectLater(
         env.records.updateRecord(recordId, <String, Object?>{'a': 'changed'}),
         throwsA(anything),
       );
-      await expectLater(
-          env.records.deleteRecord(recordId), throwsA(anything));
+      await expectLater(env.records.deleteRecord(recordId), throwsA(anything));
       await expectLater(
         env.forms.createForm(name: 'Other', definitionJson: '{}'),
         throwsA(anything),
@@ -463,14 +514,17 @@ void main() {
     test('CONTRACT 10: a review resolution is atomic when the outbox insert '
         'fails', () async {
       await seed();
-      await env.records
-          .updateRecord('rec-1', <String, Object?>{'field_1': 'mine'});
-      await applier.apply(remoteRecord(
-        id: 'rec-1',
-        version: 2,
-        ts: 3,
-        fields: <String, Object?>{'field_1': 'theirs'},
-      ));
+      await env.records.updateRecord('rec-1', <String, Object?>{
+        'field_1': 'mine',
+      });
+      await applier.apply(
+        remoteRecord(
+          id: 'rec-1',
+          version: 2,
+          ts: 3,
+          fields: <String, Object?>{'field_1': 'theirs'},
+        ),
+      );
       final ManualReviewItem item = (await reviews()).single;
       final int outboxBefore = (await env.outbox()).length;
       await blockOutboxInserts(env.db);

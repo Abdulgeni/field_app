@@ -15,8 +15,8 @@ final class MediaPick {
 /// Eligible = pending, not removed, record server-acked and not deleted.
 final class MediaStore {
   MediaStore({required AppDatabase db, required Clock clock})
-      : _db = db,
-        _clock = clock;
+    : _db = db,
+      _clock = clock;
 
   final AppDatabase _db;
   final Clock _clock;
@@ -24,28 +24,25 @@ final class MediaStore {
   static const int maxReasonLength = 200;
 
   Future<List<MediaAsset>> _eligibleAssets() async {
-    final query = _db.select(_db.mediaAssets).join(
-      <Join<HasResultSet, dynamic>>[
-        innerJoin(
-          _db.fieldRecords,
-          _db.fieldRecords.id.equalsExp(_db.mediaAssets.recordId),
-        ),
-      ],
-    )
-      ..where(
-        _db.mediaAssets.status.equalsValue(MediaStatus.pending) &
-            _db.mediaAssets.deletedAt.isNull() &
-            _db.fieldRecords.deletedAt.isNull() &
-            _db.fieldRecords.serverVersion.isNotNull(),
-      )
-      ..orderBy(<OrderingTerm>[
-        OrderingTerm.asc(_db.mediaAssets.createdAt),
-        OrderingTerm.asc(_db.mediaAssets.id),
-      ]);
+    final query =
+        _db.select(_db.mediaAssets).join(<Join<HasResultSet, dynamic>>[
+            innerJoin(
+              _db.fieldRecords,
+              _db.fieldRecords.id.equalsExp(_db.mediaAssets.recordId),
+            ),
+          ])
+          ..where(
+            _db.mediaAssets.status.equalsValue(MediaStatus.pending) &
+                _db.mediaAssets.deletedAt.isNull() &
+                _db.fieldRecords.deletedAt.isNull() &
+                _db.fieldRecords.serverVersion.isNotNull(),
+          )
+          ..orderBy(<OrderingTerm>[
+            OrderingTerm.asc(_db.mediaAssets.createdAt),
+            OrderingTerm.asc(_db.mediaAssets.id),
+          ]);
     final rows = await query.get();
-    return <MediaAsset>[
-      for (final row in rows) row.readTable(_db.mediaAssets),
-    ];
+    return <MediaAsset>[for (final row in rows) row.readTable(_db.mediaAssets)];
   }
 
   Future<MediaPick> pickNext(DateTime now) async {
@@ -64,25 +61,26 @@ final class MediaStore {
       (await _eligibleAssets()).isNotEmpty;
 
   Future<bool> markUploading(MediaAsset asset) async {
-    final int changed = await (_db.update(_db.mediaAssets)
-          ..where(
-            (t) =>
-                t.id.equals(asset.id) &
-                t.status.equalsValue(MediaStatus.pending),
-          ))
-        .write(
-      MediaAssetsCompanion(
-        status: const Value<MediaStatus>(MediaStatus.uploading),
-        attemptCount: Value<int>(asset.attemptCount + 1),
-        updatedAt: Value<DateTime>(_clock.now()),
-      ),
-    );
+    final int changed =
+        await (_db.update(_db.mediaAssets)..where(
+              (t) =>
+                  t.id.equals(asset.id) &
+                  t.status.equalsValue(MediaStatus.pending),
+            ))
+            .write(
+              MediaAssetsCompanion(
+                status: const Value<MediaStatus>(MediaStatus.uploading),
+                attemptCount: Value<int>(asset.attemptCount + 1),
+                updatedAt: Value<DateTime>(_clock.now()),
+              ),
+            );
     return changed == 1;
   }
 
   Future<void> markUploaded(MediaAsset asset, String serverMediaId) async {
-    await (_db.update(_db.mediaAssets)..where((t) => t.id.equals(asset.id)))
-        .write(
+    await (_db.update(
+      _db.mediaAssets,
+    )..where((t) => t.id.equals(asset.id))).write(
       MediaAssetsCompanion(
         status: const Value<MediaStatus>(MediaStatus.uploaded),
         serverMediaId: Value<String?>(serverMediaId),
@@ -98,8 +96,9 @@ final class MediaStore {
     required DateTime nextAttemptAt,
     required String reason,
   }) async {
-    await (_db.update(_db.mediaAssets)..where((t) => t.id.equals(asset.id)))
-        .write(
+    await (_db.update(
+      _db.mediaAssets,
+    )..where((t) => t.id.equals(asset.id))).write(
       MediaAssetsCompanion(
         status: const Value<MediaStatus>(MediaStatus.pending),
         nextAttemptAt: Value<DateTime?>(nextAttemptAt),
@@ -110,8 +109,9 @@ final class MediaStore {
   }
 
   Future<void> markFailed(MediaAsset asset, String reason) async {
-    await (_db.update(_db.mediaAssets)..where((t) => t.id.equals(asset.id)))
-        .write(
+    await (_db.update(
+      _db.mediaAssets,
+    )..where((t) => t.id.equals(asset.id))).write(
       MediaAssetsCompanion(
         status: const Value<MediaStatus>(MediaStatus.failed),
         nextAttemptAt: const Value<DateTime?>(null),
@@ -122,9 +122,9 @@ final class MediaStore {
   }
 
   Future<int> recoverUploading() {
-    return (_db.update(_db.mediaAssets)
-          ..where((t) => t.status.equalsValue(MediaStatus.uploading)))
-        .write(
+    return (_db.update(
+      _db.mediaAssets,
+    )..where((t) => t.status.equalsValue(MediaStatus.uploading))).write(
       MediaAssetsCompanion(
         status: const Value<MediaStatus>(MediaStatus.pending),
         nextAttemptAt: const Value<DateTime?>(null),

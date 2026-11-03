@@ -47,11 +47,17 @@ String normalized(File file) => file.path.replaceAll(r'\', '/');
 
 List<File> libFiles() {
   final Directory lib = Directory('lib');
-  expect(lib.existsSync(), isTrue, reason: 'run the tests from the project root');
+  expect(
+    lib.existsSync(),
+    isTrue,
+    reason: 'run the tests from the project root',
+  );
   return lib
       .listSync(recursive: true)
       .whereType<File>()
-      .where((File f) => f.path.endsWith('.dart') && !f.path.endsWith('.g.dart'))
+      .where(
+        (File f) => f.path.endsWith('.dart') && !f.path.endsWith('.g.dart'),
+      )
       .toList();
 }
 
@@ -80,8 +86,14 @@ final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
 
 void main() {
   test('the scanner understands strings, comments and its patterns', () {
-    expect(stripLiterals("final x = 'Hello!'; // print(x)").contains('!'), isFalse);
-    expect(stripLiterals('final y = "it\'s dynamic";').contains('dynamic'), isFalse);
+    expect(
+      stripLiterals("final x = 'Hello!'; // print(x)").contains('!'),
+      isFalse,
+    );
+    expect(
+      stripLiterals('final y = "it\'s dynamic";').contains('dynamic'),
+      isFalse,
+    );
     expect(hasNullAssertion('value!.length'), isTrue);
     expect(hasNullAssertion('list[0]!'), isTrue);
     expect(hasNullAssertion('if (!ready && a != b)'), isFalse);
@@ -104,8 +116,10 @@ void main() {
   test('every logger goes through AppLogger: no raw Logger() or '
       'developer.log() outside app_logger.dart', () {
     final List<File> files = libFiles()
-        .where((File f) =>
-            !normalized(f).endsWith('lib/core/logging/app_logger.dart'))
+        .where(
+          (File f) =>
+              !normalized(f).endsWith('lib/core/logging/app_logger.dart'),
+        )
         .toList();
     final List<String> offenders = scan(
       files,
@@ -127,8 +141,7 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('feature code never imports drift or queries the database directly',
-      () {
+  test('feature code never imports drift or queries the database directly', () {
     final List<File> files = libFiles()
         .where((File f) => normalized(f).contains('lib/features/'))
         .toList();
@@ -149,5 +162,4 @@ void main() {
     });
     expect(offenders, isEmpty);
   });
-
 }

@@ -4,8 +4,25 @@ import 'package:field_app/sync/background_scheduler.dart';
 
 final class FakeBackgroundClient implements BackgroundTaskClient {
   final List<void Function()> initializations = <void Function()>[];
-  final List<({String unique, String task, Duration frequency, bool network, bool battery})>
-      periodic = <({String unique, String task, Duration frequency, bool network, bool battery})>[];
+  final List<
+    ({
+      String unique,
+      String task,
+      Duration frequency,
+      bool network,
+      bool battery,
+    })
+  >
+  periodic =
+      <
+        ({
+          String unique,
+          String task,
+          Duration frequency,
+          bool network,
+          bool battery,
+        })
+      >[];
   final List<({String unique, String task, Duration delay})> oneOffs =
       <({String unique, String task, Duration delay})>[];
   int cancelAllCalls = 0;

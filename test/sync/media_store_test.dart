@@ -26,16 +26,18 @@ void main() {
     expect(pick.asset?.id, first);
   });
 
-  test('an unacked record makes its photos ineligible, not a failure',
-      () async {
-    final String record = await env.newRecord(acked: false);
-    await env.attach(record);
-    final MediaPick pick = await store.pickNext(now());
-    expect(pick.asset, isNull);
-    expect(await store.hasUploadableWork(), isFalse);
-    await env.ack(record);
-    expect((await store.pickNext(now())).asset, isNotNull);
-  });
+  test(
+    'an unacked record makes its photos ineligible, not a failure',
+    () async {
+      final String record = await env.newRecord(acked: false);
+      await env.attach(record);
+      final MediaPick pick = await store.pickNext(now());
+      expect(pick.asset, isNull);
+      expect(await store.hasUploadableWork(), isFalse);
+      await env.ack(record);
+      expect((await store.pickNext(now())).asset, isNotNull);
+    },
+  );
 
   test('deleted records and removed assets are ineligible', () async {
     final String gone = await env.newRecord();

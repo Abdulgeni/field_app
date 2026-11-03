@@ -14,7 +14,7 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 /// iOS. Never logs words or error text.
 final class SpeechToTextGateway implements SpeechGateway {
   SpeechToTextGateway({stt.SpeechToText? speech})
-      : _speech = speech ?? stt.SpeechToText();
+    : _speech = speech ?? stt.SpeechToText();
 
   final stt.SpeechToText _speech;
   StreamController<SpeechEvent>? _events;
@@ -23,10 +23,7 @@ final class SpeechToTextGateway implements SpeechGateway {
   @override
   Future<bool> initialize() async {
     if (_ready) return true;
-    _ready = await _speech.initialize(
-      onStatus: _onStatus,
-      onError: _onError,
-    );
+    _ready = await _speech.initialize(onStatus: _onStatus, onError: _onError);
     return _ready;
   }
 

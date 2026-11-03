@@ -50,16 +50,16 @@ GoRouter buildRouter() {
                 path: 'records/new',
                 builder: (BuildContext context, GoRouterState state) =>
                     RecordEditorPage(
-                  formId: state.pathParameters['formId'] ?? '',
-                ),
+                      formId: state.pathParameters['formId'] ?? '',
+                    ),
               ),
               GoRoute(
                 path: 'records/:recordId',
                 builder: (BuildContext context, GoRouterState state) =>
                     RecordEditorPage(
-                  formId: state.pathParameters['formId'] ?? '',
-                  recordId: state.pathParameters['recordId'],
-                ),
+                      formId: state.pathParameters['formId'] ?? '',
+                      recordId: state.pathParameters['recordId'],
+                    ),
               ),
             ],
           ),

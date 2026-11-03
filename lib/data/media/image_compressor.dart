@@ -47,7 +47,8 @@ final class FlutterImageCompressor implements ImageCompressor {
       );
     } on Object catch (error) {
       throw ImageCompressionException(
-          'compression failed: ${error.runtimeType}');
+        'compression failed: ${error.runtimeType}',
+      );
     }
     if (output == null || output.isEmpty) {
       throw const ImageCompressionException('compression returned no data');

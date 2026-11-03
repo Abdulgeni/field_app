@@ -18,7 +18,9 @@ SpeechFailureKind speechFailureFromError(String message) {
     return SpeechFailureKind.onDeviceUnavailable;
   }
   if (m.contains('busy')) return SpeechFailureKind.busy;
-  if (m.contains('no_match') || m.contains('no match') || m.contains('timeout')) {
+  if (m.contains('no_match') ||
+      m.contains('no match') ||
+      m.contains('timeout')) {
     return SpeechFailureKind.noSpeech;
   }
   return SpeechFailureKind.unknown;

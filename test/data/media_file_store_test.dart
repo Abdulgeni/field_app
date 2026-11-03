@@ -59,12 +59,15 @@ void main() {
     expect(outside.existsSync(), isTrue);
   });
 
-  test('a path that only shares a prefix with the folder is not managed',
-      () async {
-    final Directory sibling = Directory('${temp.path}/media-evil')
-      ..createSync();
-    final File file = File('${sibling.path}/x.webp')..writeAsBytesSync(<int>[1]);
-    expect(await store.exists(file.path), isFalse);
-    expect(await store.delete(file.path), isFalse);
-  });
+  test(
+    'a path that only shares a prefix with the folder is not managed',
+    () async {
+      final Directory sibling = Directory('${temp.path}/media-evil')
+        ..createSync();
+      final File file = File('${sibling.path}/x.webp')
+        ..writeAsBytesSync(<int>[1]);
+      expect(await store.exists(file.path), isFalse);
+      expect(await store.delete(file.path), isFalse);
+    },
+  );
 }

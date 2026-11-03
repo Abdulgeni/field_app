@@ -27,35 +27,35 @@ class SyncStatusIndicator extends StatelessWidget {
     final bool reduce = reducedMotion(context);
     final Widget content = switch (state.status) {
       SyncStatus.pending => Semantics(
-          label: 'Waiting to sync',
-          excludeSemantics: true,
-          child: Tooltip(
-            message: 'Waiting to sync',
-            excludeFromSemantics: true,
-            child: Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: scheme.outline,
-                shape: BoxShape.circle,
-              ),
+        label: 'Waiting to sync',
+        excludeSemantics: true,
+        child: Tooltip(
+          message: 'Waiting to sync',
+          excludeFromSemantics: true,
+          child: Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: scheme.outline,
+              shape: BoxShape.circle,
             ),
           ),
         ),
+      ),
       SyncStatus.syncing => const SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.5,
-            semanticsLabel: 'Syncing',
-          ),
+        width: 20,
+        height: 20,
+        child: CircularProgressIndicator(
+          strokeWidth: 2.5,
+          semanticsLabel: 'Syncing',
         ),
+      ),
       SyncStatus.synced => Icon(
-          Icons.check_circle_outline,
-          size: 22,
-          color: scheme.primary,
-          semanticLabel: 'Synced',
-        ),
+        Icons.check_circle_outline,
+        size: 22,
+        color: scheme.primary,
+        semanticLabel: 'Synced',
+      ),
       SyncStatus.failed => _FailedChip(state: state, onRetry: onRetry),
     };
     return ConstrainedBox(

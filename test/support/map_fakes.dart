@@ -20,7 +20,7 @@ TileFetchResult okTile() => TileBytes(Uint8List.fromList(<int>[1, 2, 3]));
 
 final class FakeTileFetcher implements TileFetcher {
   FakeTileFetcher([TileFetchResult Function(Uri uri, int attempt)? respond])
-      : respond = respond ?? ((Uri uri, int attempt) => okTile());
+    : respond = respond ?? ((Uri uri, int attempt) => okTile());
 
   final TileFetchResult Function(Uri uri, int attempt) respond;
   final List<Uri> calls = <Uri>[];

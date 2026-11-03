@@ -1,4 +1,3 @@
-
 import 'package:field_app/core/logging/app_logger.dart';
 import 'package:flutter/foundation.dart';
 
@@ -30,6 +29,6 @@ void installErrorHandlers({AppLogger? logger}) {
       FlutterError.presentError(details);
     }
   };
-  PlatformDispatcher.instance.onError =
-      (Object error, StackTrace stack) => handlePlatformError(error, stack, log);
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) =>
+      handlePlatformError(error, stack, log);
 }

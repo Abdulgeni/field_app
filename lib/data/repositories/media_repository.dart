@@ -54,9 +54,9 @@ final class MediaRepository {
     required String fieldName,
     required String sourcePath,
   }) async {
-    final FieldRecord? record = await (_db.select(_db.fieldRecords)
-          ..where((t) => t.id.equals(recordId)))
-        .getSingleOrNull();
+    final FieldRecord? record = await (_db.select(
+      _db.fieldRecords,
+    )..where((t) => t.id.equals(recordId))).getSingleOrNull();
     if (record == null) {
       throw EntityNotFoundException(EntityType.fieldRecord, recordId);
     }
@@ -75,7 +75,9 @@ final class MediaRepository {
       extension: extensionForMime(image.mimeType),
     );
     try {
-      await _db.into(_db.mediaAssets).insert(
+      await _db
+          .into(_db.mediaAssets)
+          .insert(
             MediaAssetsCompanion.insert(
               id: id,
               recordId: recordId,
@@ -95,9 +97,9 @@ final class MediaRepository {
   }
 
   Future<bool> deleteAsset(String id) async {
-    final MediaAsset? row = await (_db.select(_db.mediaAssets)
-          ..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    final MediaAsset? row = await (_db.select(
+      _db.mediaAssets,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
     if (row == null || row.deletedAt != null) return false;
     final DateTime now = _clock.now();
     await (_db.update(_db.mediaAssets)..where((t) => t.id.equals(id))).write(
@@ -115,23 +117,23 @@ final class MediaRepository {
   }
 
   Future<bool> retry(String id) async {
-    final int changed = await (_db.update(_db.mediaAssets)
-          ..where(
-            (t) =>
-                t.id.equals(id) &
-                t.deletedAt.isNull() &
-                (t.status.equalsValue(MediaStatus.failed) |
-                    t.status.equalsValue(MediaStatus.pending)),
-          ))
-        .write(
-      MediaAssetsCompanion(
-        status: const Value<MediaStatus>(MediaStatus.pending),
-        attemptCount: const Value<int>(0),
-        nextAttemptAt: const Value<DateTime?>(null),
-        lastError: const Value<String?>(null),
-        updatedAt: Value<DateTime>(_clock.now()),
-      ),
-    );
+    final int changed =
+        await (_db.update(_db.mediaAssets)..where(
+              (t) =>
+                  t.id.equals(id) &
+                  t.deletedAt.isNull() &
+                  (t.status.equalsValue(MediaStatus.failed) |
+                      t.status.equalsValue(MediaStatus.pending)),
+            ))
+            .write(
+              MediaAssetsCompanion(
+                status: const Value<MediaStatus>(MediaStatus.pending),
+                attemptCount: const Value<int>(0),
+                nextAttemptAt: const Value<DateTime?>(null),
+                lastError: const Value<String?>(null),
+                updatedAt: Value<DateTime>(_clock.now()),
+              ),
+            );
     return changed == 1;
   }
 }

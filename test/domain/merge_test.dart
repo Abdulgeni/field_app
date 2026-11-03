@@ -72,10 +72,7 @@ void main() {
 
   test('collision on a field with a pending edit sends it to review', () {
     final plan = mergeRemoteRecordChange(
-      local: local(
-        data: {'a': 'mine'},
-        pending: {'a': mine('mine')},
-      ),
+      local: local(data: {'a': 'mine'}, pending: {'a': mine('mine')}),
       change: remoteRecord(id: 'r', version: 2, ts: 5, fields: {'a': 'theirs'}),
     );
     expect(plan.reviews, hasLength(1));
@@ -91,10 +88,7 @@ void main() {
 
   test('remote delete tombstones, drops pending ops, keeps their text', () {
     final plan = mergeRemoteRecordChange(
-      local: local(
-        data: {'a': 'my words'},
-        pending: {'a': mine('my words')},
-      ),
+      local: local(data: {'a': 'my words'}, pending: {'a': mine('my words')}),
       change: remoteRecord(id: 'r', version: 2, ts: 5, op: OutboxOpType.delete),
     );
     expect(plan.tombstoneAt, serverTime(5));

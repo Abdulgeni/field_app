@@ -11,6 +11,7 @@ import 'package:field_app/sync/triggers/outbox_signals.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:field_app/data/remote/pull_api.dart';
+
 import '../support/fake_pull_api.dart';
 import '../support/fake_sync_api.dart';
 import '../support/fake_triggers.dart';
@@ -37,7 +38,9 @@ void main() {
       db: env.db,
       api: pullApi,
       applier: RemoteApplier(
-          db: env.db, ids: SequentialIdGenerator(prefix: 'c')),
+        db: env.db,
+        ids: SequentialIdGenerator(prefix: 'c'),
+      ),
     );
     coordinator = SyncCoordinator(
       drainer: OutboxDrainer(
@@ -69,8 +72,8 @@ void main() {
   Future<List<FieldForm>> forms() => env.db.select(env.db.fieldForms).get();
 
   test('after draining, the coordinator pulls remote changes', () async {
-    pullApi.pages.add(pullPage(
-      <RemoteChange>[
+    pullApi.pages.add(
+      pullPage(<RemoteChange>[
         remoteForm(
           id: 'form-9',
           version: 1,
@@ -78,9 +81,8 @@ void main() {
           op: OutboxOpType.create,
           fields: {'name': 'From elsewhere'},
         ),
-      ],
-      next: 'c1',
-    ));
+      ], next: 'c1'),
+    );
     await coordinator.requestSync(SyncReason.manual);
     final rows = await forms();
     expect(rows.map((f) => f.name), ['From elsewhere']);

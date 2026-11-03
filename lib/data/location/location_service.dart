@@ -70,7 +70,8 @@ final class LocationService {
         return const LocationDenied(permanent: false);
       }
       final DeviceFix fix = await _gateway.currentPosition(timeout: timeout);
-      final bool valid = fix.lat.isFinite &&
+      final bool valid =
+          fix.lat.isFinite &&
           fix.lng.isFinite &&
           fix.lat >= -90 &&
           fix.lat <= 90 &&

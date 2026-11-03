@@ -33,11 +33,11 @@ final class BackgroundSyncRunner {
     required ReachabilityProbe probe,
     required OutboxDrainer Function(int? maxOps) drainerFor,
     required Future<void> Function() pull,
-  })  : _readPower = readPower,
-        _policy = policy,
-        _probe = probe,
-        _drainerFor = drainerFor,
-        _pull = pull;
+  }) : _readPower = readPower,
+       _policy = policy,
+       _probe = probe,
+       _drainerFor = drainerFor,
+       _pull = pull;
 
   factory BackgroundSyncRunner.withSource({
     required PowerStatusSource power,

@@ -50,7 +50,8 @@ void main() {
         EmptyState(
           icon: Icons.edit_note,
           title: 'No records yet',
-          message: 'Tap New record to collect your first one. It saves '
+          message:
+              'Tap New record to collect your first one. It saves '
               'instantly, even offline, and syncs when you are back online.',
           action: FilledButton(
             onPressed: () {},
@@ -63,7 +64,9 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('No records yet'), findsOneWidget);
     await tester.drag(
-        find.byType(SingleChildScrollView), const Offset(0, -400));
+      find.byType(SingleChildScrollView),
+      const Offset(0, -400),
+    );
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('New record'), findsOneWidget);
@@ -83,20 +86,20 @@ void main() {
     );
     expect(find.text('No conflicts so far'), findsOneWidget);
     expect(find.text('Okay'), findsOneWidget);
-    final Offset center =
-        tester.getCenter(find.text('No conflicts so far'));
+    final Offset center = tester.getCenter(find.text('No conflicts so far'));
     expect(center.dx, closeTo(400, 1));
   });
 
-  testWidgets('with reduced motion a status change is applied immediately',
-      (WidgetTester tester) async {
+  testWidgets('with reduced motion a status change is applied immediately', (
+    WidgetTester tester,
+  ) async {
     Widget indicator(SyncStatus status) => app(
-          SyncStatusIndicator(
-            state: RecordSyncState(status: status),
-            onRetry: () {},
-          ),
-          reduce: true,
-        );
+      SyncStatusIndicator(
+        state: RecordSyncState(status: status),
+        onRetry: () {},
+      ),
+      reduce: true,
+    );
 
     await tester.pumpWidget(indicator(SyncStatus.pending));
     expect(find.byTooltip('Waiting to sync'), findsOneWidget);

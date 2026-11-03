@@ -18,8 +18,10 @@ void main() {
         retryAfter: const Duration(seconds: 20),
       );
       expect(outcome, isA<MediaRetryLater>(), reason: 'HTTP $code');
-      expect((outcome as MediaRetryLater).retryAfter,
-          const Duration(seconds: 20));
+      expect(
+        (outcome as MediaRetryLater).retryAfter,
+        const Duration(seconds: 20),
+      );
       expect(outcome.statusCode, code);
     }
   });

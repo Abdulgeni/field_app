@@ -84,7 +84,8 @@ final class TileSourceConfig {
     final List<String> problems = <String>[];
     if (id.trim().isEmpty) problems.add('the source needs an id');
     if (name.trim().isEmpty) problems.add('the source needs a name');
-    if (attribution.trim().isEmpty) problems.add('attribution text is required');
+    if (attribution.trim().isEmpty)
+      problems.add('attribution text is required');
     for (final String token in <String>['{z}', '{x}', '{y}']) {
       if (!urlTemplate.contains(token)) {
         problems.add('the URL template needs $token');

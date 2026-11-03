@@ -20,7 +20,9 @@ Map<String, dynamic> tilesSource(Map<String, dynamic> style) =>
 
 void main() {
   test('online style points a raster source at the URL template', () {
-    final Map<String, dynamic> style = decode(buildOnlineStyleJson(_testSource));
+    final Map<String, dynamic> style = decode(
+      buildOnlineStyleJson(_testSource),
+    );
     final Map<String, dynamic> tiles = tilesSource(style);
     expect(style['version'], 8);
     expect(tiles['type'], 'raster');

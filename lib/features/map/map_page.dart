@@ -140,9 +140,7 @@ class _MapPageState extends ConsumerState<MapPage> {
               target: center == null
                   ? const LatLng(0, 0)
                   : LatLng(center.lat, center.lng),
-              zoom: region == null
-                  ? 1
-                  : (region.minZoom + region.maxZoom) / 2,
+              zoom: region == null ? 1 : (region.minZoom + region.maxZoom) / 2,
             ),
             onMapCreated: (MapLibreMapController controller) =>
                 _controller = controller,
@@ -151,14 +149,11 @@ class _MapPageState extends ConsumerState<MapPage> {
             left: 8,
             bottom: 8,
             child: Material(
-              color: Theme.of(context)
-                  .colorScheme
-                  .surface
+              color: Theme.of(context).colorScheme.surface
                   .withValues(alpha: 0.8),
               borderRadius: BorderRadius.circular(4),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 child: Text(
                   attribution,
                   style: Theme.of(context).textTheme.labelSmall,

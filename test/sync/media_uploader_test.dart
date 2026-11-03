@@ -35,21 +35,23 @@ void main() {
   });
   tearDown(() => env.dispose());
 
-  test('uploads in order, records the server id, removes the local file',
-      () async {
-    final String record = await env.newRecord();
-    final String first = await env.attach(record);
-    env.base.clock.advance(const Duration(minutes: 1));
-    final String second = await env.attach(record);
-    final String firstPath = (await env.asset(first)).localPath;
-    final MediaSummary summary = await uploader.drain();
-    expect(summary.uploaded, 2);
-    expect(summary.stop, MediaStop.queueEmpty);
-    expect(api.uploadLog, [first, second]);
-    final MediaAsset row = await env.asset(first);
-    expect(row.status, MediaStatus.uploaded);
-    expect(File(firstPath).existsSync(), isFalse);
-  });
+  test(
+    'uploads in order, records the server id, removes the local file',
+    () async {
+      final String record = await env.newRecord();
+      final String first = await env.attach(record);
+      env.base.clock.advance(const Duration(minutes: 1));
+      final String second = await env.attach(record);
+      final String firstPath = (await env.asset(first)).localPath;
+      final MediaSummary summary = await uploader.drain();
+      expect(summary.uploaded, 2);
+      expect(summary.stop, MediaStop.queueEmpty);
+      expect(api.uploadLog, [first, second]);
+      final MediaAsset row = await env.asset(first);
+      expect(row.status, MediaStatus.uploaded);
+      expect(File(firstPath).existsSync(), isFalse);
+    },
+  );
 
   test('a photo waits for its record to be acked without failing', () async {
     final String record = await env.newRecord(acked: false);
@@ -62,19 +64,21 @@ void main() {
     expect((await uploader.drain()).uploaded, 1);
   });
 
-  test('a permanent rejection fails that photo, later ones still upload',
-      () async {
-    final String record = await env.newRecord();
-    final String bad = await env.attach(record);
-    env.base.clock.advance(const Duration(minutes: 1));
-    final String good = await env.attach(record);
-    api.script.add(const MediaFakeStep.reject(422, reason: 'bad image'));
-    final MediaSummary summary = await uploader.drain();
-    expect(summary.failed, 1);
-    expect(summary.uploaded, 1);
-    expect((await env.asset(bad)).status, MediaStatus.failed);
-    expect((await env.asset(good)).status, MediaStatus.uploaded);
-  });
+  test(
+    'a permanent rejection fails that photo, later ones still upload',
+    () async {
+      final String record = await env.newRecord();
+      final String bad = await env.attach(record);
+      env.base.clock.advance(const Duration(minutes: 1));
+      final String good = await env.attach(record);
+      api.script.add(const MediaFakeStep.reject(422, reason: 'bad image'));
+      final MediaSummary summary = await uploader.drain();
+      expect(summary.failed, 1);
+      expect(summary.uploaded, 1);
+      expect((await env.asset(bad)).status, MediaStatus.failed);
+      expect((await env.asset(good)).status, MediaStatus.uploaded);
+    },
+  );
 
   test('a retryable failure retries later with the same media id', () async {
     final String record = await env.newRecord();
@@ -104,16 +108,20 @@ void main() {
     expect(api.maxConcurrent, 1);
   });
 
-  test('first drain of a process resets uploading assets and uploads once',
-      () async {
-    final String record = await env.newRecord();
-    final String id = await env.attach(record);
-    await MediaStore(db: env.db, clock: env.base.clock)
-        .markUploading(await env.asset(id));
-    final MediaSummary summary = await build().drain();
-    expect(summary.uploaded, 1);
-    expect(api.stored, hasLength(1));
-  });
+  test(
+    'first drain of a process resets uploading assets and uploads once',
+    () async {
+      final String record = await env.newRecord();
+      final String id = await env.attach(record);
+      await MediaStore(
+        db: env.db,
+        clock: env.base.clock,
+      ).markUploading(await env.asset(id));
+      final MediaSummary summary = await build().drain();
+      expect(summary.uploaded, 1);
+      expect(api.stored, hasLength(1));
+    },
+  );
 
   test('a missing local file fails the photo permanently', () async {
     final String record = await env.newRecord();
