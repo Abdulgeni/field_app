@@ -17,8 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/map_fakes.dart';
 import '../support/ui_fixtures.dart';
 
-final class _Screen {
-  const _Screen(this.name, this.page, this.overrides);
+final class Screen {
+  const Screen(this.name, this.page, this.overrides);
   final String name;
   final Widget page;
   final List<Object> Function() overrides;
@@ -34,8 +34,8 @@ List<Object> _recordContext() => <Object>[
       deviceIdProvider.overrideWithValue('dev-1'),
     ];
 
-final List<_Screen> screens = <_Screen>[
-  _Screen('forms', const FormsPage(), () => <Object>[
+final List<Screen> screens = <_Screen>[
+  Screen('forms', const FormsPage(), () => <Object>[
         formsProvider.overrideWith(
           (ref) => Stream<List<FieldForm>>.value(<FieldForm>[
             fixtureForm(),
@@ -48,7 +48,7 @@ final List<_Screen> screens = <_Screen>[
           ),
         ),
       ]),
-  _Screen('records', const RecordsPage(formId: 'f1'), () => <Object>[
+  Screen('records', const RecordsPage(formId: 'f1'), () => <Object>[
         formProvider('f1').overrideWith(
           (ref) => Stream<FieldForm?>.value(fixtureForm()),
         ),
@@ -67,7 +67,7 @@ final List<_Screen> screens = <_Screen>[
         ),
         retryRecordSyncProvider.overrideWithValue((String id) async {}),
       ]),
-  _Screen('review queue', const ReviewQueuePage(), () => <Object>[
+  Screen('review queue', const ReviewQueuePage(), () => <Object>[
         ..._recordContext(),
         openReviewItemsProvider.overrideWith(
           (ref) => Stream<List<ManualReviewItem>>.value(
@@ -75,7 +75,7 @@ final List<_Screen> screens = <_Screen>[
           ),
         ),
       ]),
-  _Screen('conflict history', const ConflictHistoryPage(), () => <Object>[
+  Screen('conflict history', const ConflictHistoryPage(), () => <Object>[
         ..._recordContext(),
         conflictHistoryProvider.overrideWith(
           (ref) => Stream<List<ConflictHistory>>.value(
@@ -83,7 +83,7 @@ final List<_Screen> screens = <_Screen>[
           ),
         ),
       ]),
-  _Screen('offline maps', const OfflineRegionsPage(), () => <Object>[
+  Screen('offline maps', const OfflineRegionsPage(), () => <Object>[
         tileSourceProvider.overrideWithValue(testSource),
         offlineRegionsProvider.overrideWith(
           (ref) async => <OfflineRegion>[
@@ -128,7 +128,7 @@ Future<void> pumpScreen(
 }
 
 void main() {
-  for (final _Screen screen in screens) {
+  for (final Screen screen in screens) {
     for (final Brightness brightness in Brightness.values) {
       testWidgets('A11Y ${screen.name} (${brightness.name}): tap targets, '
           'labels and text contrast', (WidgetTester tester) async {

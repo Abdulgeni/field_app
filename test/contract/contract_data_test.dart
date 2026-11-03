@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -8,7 +7,6 @@ import 'package:field_app/data/remote/pull_api.dart';
 import 'package:field_app/data/remote/sync_api.dart';
 import 'package:field_app/data/repositories/repository_exceptions.dart';
 import 'package:field_app/data/repositories/review_repository.dart';
-import 'package:field_app/data/repositories/write_domain_and_enqueue.dart';
 import 'package:field_app/domain/form_definition.dart';
 import 'package:field_app/sync/outbox_drainer.dart';
 import 'package:field_app/sync/outbox_store.dart';
@@ -39,7 +37,7 @@ void main() {
     worker = PullWorker(db: env.db, api: pullApi, applier: applier);
     server = FakeServer();
   });
-  tearDown(() => env.dispose());
+  tearDown(() => env.close());
 
   OutboxDrainer drainer() {
     return OutboxDrainer(
@@ -181,7 +179,7 @@ void main() {
         );
       }
       raw.execute('PRAGMA user_version = 1');
-      raw.dispose();
+      raw.close();
       return file;
     }
 

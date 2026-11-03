@@ -15,7 +15,7 @@ Future<Directory> defaultMediaDirectory() async {
 /// database path can never read or delete files elsewhere. Files are NOT
 /// encrypted (documented trade-off; OS sandbox + device encryption).
 final class MediaFileStore {
-  MediaFileStore({required Future<Directory> Function() root}) : _root = root;
+  MediaFileStore({required this._root});
   final Future<Directory> Function() _root;
 
   static final RegExp _safeId = RegExp(r'^[A-Za-z0-9-]{1,64}$');

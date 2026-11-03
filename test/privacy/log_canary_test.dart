@@ -23,7 +23,6 @@ import 'package:field_app/sync/triggers/outbox_signals.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
 
-import '../support/background_fakes.dart';
 import '../support/fake_pull_api.dart';
 import '../support/fake_sync_api.dart';
 import '../support/fake_triggers.dart';

@@ -31,7 +31,7 @@ void main() {
   test('an uncaught async error is logged by type only and reported as '
       'handled', () {
     final bool handled = handlePlatformError(
-      FormatException('CANARY-FORMAT Zelalem'),
+      const FormatException('CANARY-FORMAT Zelalem'),
       StackTrace.current,
       AppLogger('app'),
     );

@@ -63,13 +63,12 @@ class _Counters {
 /// and records in the file whether it is complete.
 final class TileDownloader {
   TileDownloader({
-    required TileFetcher fetcher,
+    required this._fetcher,
     this.concurrency = 2,
     this.maxAttempts = 3,
     this.maxTilesPerRegion = defaultMaxTilesPerRegion,
     Future<void> Function(Duration)? wait,
-  })  : _fetcher = fetcher,
-        _wait = wait ?? Future<void>.delayed;
+  })  : _wait = wait ?? Future<void>.delayed;
 
   final int concurrency;
   final int maxAttempts;

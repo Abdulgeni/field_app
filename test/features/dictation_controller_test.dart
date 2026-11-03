@@ -1,4 +1,3 @@
-import 'dart:async';
 
 import 'package:field_app/data/speech/speech_gateway.dart';
 import 'package:field_app/domain/dictation.dart';

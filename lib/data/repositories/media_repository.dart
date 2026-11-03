@@ -24,17 +24,13 @@ final class MediaTooLargeException implements Exception {
 /// removes the file again.
 final class MediaRepository {
   MediaRepository({
-    required AppDatabase db,
-    required ImageCompressor compressor,
-    required MediaFileStore files,
-    required Clock clock,
-    required IdGenerator ids,
+    required this._db,
+    required this._compressor,
+    required this._files,
+    required this._clock,
+    required this._ids,
     this.maxBytes = 10 * 1024 * 1024,
-  })  : _db = db,
-        _compressor = compressor,
-        _files = files,
-        _clock = clock,
-        _ids = ids;
+  });
 
   final int maxBytes;
   final AppDatabase _db;

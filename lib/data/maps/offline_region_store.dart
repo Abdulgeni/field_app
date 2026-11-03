@@ -44,8 +44,7 @@ final class OfflineRegion {
 
 /// Manages the .mbtiles files on disk, one per region.
 final class OfflineRegionStore {
-  OfflineRegionStore({required Future<Directory> Function() root})
-      : _root = root;
+  OfflineRegionStore({required this._root});
 
   final Future<Directory> Function() _root;
 

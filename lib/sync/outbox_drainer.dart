@@ -146,7 +146,7 @@ final class OutboxDrainer {
   Future<_PassResult> _pass() async {
     int acked = 0;
     int dead = 0;
-    int retries = 0;
+    const int retries = 0;
     while (true) {
       final OutboxOp? op = await _store.nextPending();
       if (op == null) {

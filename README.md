@@ -1,5 +1,8 @@
 # field_app
 
+[![flutter](https://github.com/Abdulgeni/field_app/actions/workflows/flutter.yml/badge.svg)](https://github.com/Abdulgeni/field_app/actions/workflows/flutter.yml)
+
+
 A new Flutter project.
 
 ## Getting Started

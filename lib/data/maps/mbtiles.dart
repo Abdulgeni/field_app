@@ -88,7 +88,7 @@ final class MbtilesWriter {
 
   void close() {
     rollback();
-    _db.dispose();
+    _db.close();
   }
 }
 
@@ -98,7 +98,7 @@ final class MbtilesReader {
 
   static MbtilesReader open(File file) {
     if (!file.existsSync()) {
-      throw FileSystemException('mbtiles file not found');
+      throw const FileSystemException('mbtiles file not found');
     }
     return MbtilesReader._(sqlite3.open(file.path, mode: OpenMode.readOnly));
   }
@@ -128,5 +128,5 @@ final class MbtilesReader {
     return rows.isEmpty ? null : rows.first['tile_data'] as Uint8List?;
   }
 
-  void close() => _db.dispose();
+  void close() => _db.close();
 }

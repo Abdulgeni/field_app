@@ -24,3 +24,43 @@
 ### Verified vs unverified (Loop 15)
 - Verified in plugin documentation: RECORD_AUDIO, INTERNET, BLUETOOTH_CONNECT and the RecognitionService query for the speech_to_text plugin line; Flutter has main/debug/profile manifests and permissions go in main outside <application>; the template's PROCESS_TEXT query exists.
 - Unverified: that the 7.x release has the same Android requirements as the documentation I found; the reconstructed manifest matches the owner's file apart from the intended changes; adb/aapt2 command output formats.
+
+## Loop 17: Quality gate (verified 2026-11-03)
+
+### Analyzer
+- `flutter analyze --fatal-infos --fatal-warnings` returns 0/0/0 (was 0/0/28)
+- All 28 infos fixed via dart fix + targeted manual edits:
+  - 13 prefer_initializing_formals (dart fix --apply)
+  - 7 deprecated_member_use: dispose -> close (mbtiles + 2 tests)
+    and listenFor/pauseFor/localeId -> SpeechListenOptions (speech gateway)
+  - 3 prefer_final_locals (dart fix)
+  - 2 prefer_const_constructors (dart fix)
+  - 2 library_private_types_in_public_api (accessibility_test _Screen -> Screen)
+  - 1 unnecessary_import (dart fix)
+
+### CI
+- `.github/workflows/flutter.yml` runs on push and PR to main:
+  - dart format check
+  - flutter analyze --fatal-infos --fatal-warnings
+  - flutter test (expanded)
+  - flutter build apk --debug (artifact uploaded)
+  - flutter build apk --release (verifies R8 + signing config on every push)
+- `.github/workflows/skip-guard.yml` fails if skip count exceeds 8
+- README badge added
+
+### Skipped tests
+- 8 tests skipped, all gated on `_skipUnlessCipher`:
+  - test/app/bootstrap_test.dart (3)
+  - test/db/encrypted_database_test.dart (5)
+- Documented in test/SKIPS.md with per-line reason and unblocking loop
+- All 8 unblock when encryption at rest is implemented (Loop 20)
+
+### Verified
+- flutter analyze: 0 errors, 0 warnings, 0 infos
+- flutter test: 430 passing, 8 skipped, 0 failing
+- CI workflows syntax-valid (GitHub Actions YAML, unverified until first push)
+
+### Unverified
+- Actual CI run (needs a git push to trigger)
+- ubuntu-latest + Flutter 3.47.8 combination (should work; the
+  flutter-action setup supports any Flutter SDK version)

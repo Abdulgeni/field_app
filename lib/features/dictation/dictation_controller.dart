@@ -40,10 +40,10 @@ final class DictationFailed extends DictationState {
 /// that draft must get the user's confirmation before touching any field.
 final class DictationController {
   DictationController({
-    required SpeechGateway gateway,
+    required this._gateway,
     this.maxDuration = const Duration(seconds: 60),
     this.localeId,
-  }) : _gateway = gateway;
+  });
 
   final Duration maxDuration;
   final String? localeId;

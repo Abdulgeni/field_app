@@ -1,0 +1,23 @@
+name: skip-guard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  skip-guard:
+    name: Skip count cannot grow
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Count skips in test/
+        run: |
+          SKIP_COUNT=$(grep -rn "skip:" test/ 2>/dev/null | wc -l)
+          echo "Current skip count: $SKIP_COUNT"
+          echo "Baseline: 8"
+          if [ "$SKIP_COUNT" -gt "8" ]; then
+            echo "::error::Skip count increased from 8 to $SKIP_COUNT. Document the new skip in test/SKIPS.md and update the baseline in this workflow."
+            exit 1
+          fi

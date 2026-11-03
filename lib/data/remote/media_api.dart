@@ -64,8 +64,8 @@ MediaOutcome classifyMediaFailure(
   final PushOutcome outcome =
       classifyFailure(statusCode, reason: reason, retryAfter: retryAfter);
   return switch (outcome) {
-    PushRejected r => MediaRejected(statusCode: r.statusCode, reason: r.reason),
-    PushRetryLater r => MediaRetryLater(
+    final PushRejected r => MediaRejected(statusCode: r.statusCode, reason: r.reason),
+    final PushRetryLater r => MediaRetryLater(
         reason: r.reason,
         statusCode: r.statusCode,
         retryAfter: r.retryAfter,

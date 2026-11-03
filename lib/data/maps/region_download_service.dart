@@ -20,14 +20,11 @@ final class RegionDownloadResult {
 /// leaves NO file behind.
 final class RegionDownloadService {
   RegionDownloadService({
-    required OfflineRegionStore store,
-    required TileDownloader downloader,
-    required Clock clock,
-    required IdGenerator ids,
-  })  : _store = store,
-        _downloader = downloader,
-        _clock = clock,
-        _ids = ids;
+    required this._store,
+    required this._downloader,
+    required this._clock,
+    required this._ids,
+  });
 
   final OfflineRegionStore _store;
   final TileDownloader _downloader;
