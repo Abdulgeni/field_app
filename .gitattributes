@@ -1,0 +1,16 @@
+# Normalize line endings on commit; checkout uses the platform default
+* text=auto
+
+# Specific text types
+*.dart text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+
+# Binary files
+*.jks binary
+*.keystore binary
+*.png binary
+*.jpg binary
+*.webp binary
