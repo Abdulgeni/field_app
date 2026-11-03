@@ -34,7 +34,7 @@ List<Object> _recordContext() => <Object>[
       deviceIdProvider.overrideWithValue('dev-1'),
     ];
 
-final List<Screen> screens = <_Screen>[
+final List<Screen> screens = <Screen>[
   Screen('forms', const FormsPage(), () => <Object>[
         formsProvider.overrideWith(
           (ref) => Stream<List<FieldForm>>.value(<FieldForm>[
@@ -98,7 +98,7 @@ final List<Screen> screens = <_Screen>[
 
 Future<void> pumpScreen(
   WidgetTester tester,
-  _Screen screen, {
+  Screen screen, {
   required Brightness brightness,
   double textScale = 1,
 }) async {

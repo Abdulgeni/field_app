@@ -37,7 +37,7 @@ void main() {
     worker = PullWorker(db: env.db, api: pullApi, applier: applier);
     server = FakeServer();
   });
-  tearDown(() => env.close());
+  tearDown(() => env.dispose());
 
   OutboxDrainer drainer() {
     return OutboxDrainer(

@@ -56,14 +56,14 @@ final class SpeechToTextGateway implements SpeechGateway {
             );
           }
         },
-        listenFor: maxDuration,
-        pauseFor: const Duration(seconds: 4),
-        localeId: localeId,
         listenOptions: stt.SpeechListenOptions(
           onDevice: true,
           partialResults: true,
           cancelOnError: true,
           listenMode: stt.ListenMode.dictation,
+          listenFor: maxDuration,
+          pauseFor: const Duration(seconds: 4),
+          localeId: localeId,
         ),
       );
     } on Object {

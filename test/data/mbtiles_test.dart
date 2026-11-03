@@ -36,7 +36,7 @@ void main() {
     writer.putTile(const TileCoord(3, 2, 1), <int>[1]);
     writer.close();
     final Database raw = sqlite3.open(file.path, mode: OpenMode.readOnly);
-    addTearDown(raw.dispose);
+    addTearDown(raw.close);
     final ResultSet rows =
         raw.select('SELECT zoom_level, tile_column, tile_row FROM tiles');
     expect(rows.single['zoom_level'], 3);
