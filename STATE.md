@@ -377,3 +377,39 @@ flutter run -d R9ZW202RWYT --dart-define=SYNC_URL=http://<laptop-ip>:8080
 - Media upload is a stub (`POST /v1/media` returns `uploaded` without storing
   the file).
 - Auth is not implemented (Loop 22).
+
+## Loop 22: Auth — ABANDONED (2026-11-04)
+
+### Decision
+Auth was attempted but required extending the hand-written Kotlin
+KeyStore bridge to support a second named key (the JWT token), which
+risks breaking Loop 20's encryption at rest. With limited time, we
+skipped auth entirely.
+
+### What's in the app now
+- `provenance.userId = 'local-user'` (unchanged from Loop 21)
+- Every record carries `local-user` as the owner
+- No login screen, no token storage, no auth-checking server endpoints
+- The app works identically to Loop 21's state
+
+### What auth would have added
+- Per-user identity (multiple field workers on the same server)
+- Secure token storage in the same KeyStore bridge
+- Server verifies JWT on /v1/ops and /v1/changes
+- Login/signup UI
+
+### Why this is acceptable
+- The app is single-user. `local-user` is honest: this is what the
+  app assumes. A single field worker on a single device.
+- Multi-user is a real product feature but not needed for a portfolio
+  piece or a demo.
+- The story "offline-first, encrypted, syncs to a real server" is
+  complete without auth.
+
+### To add auth later (not planned)
+Follow the pattern from Loop 22's attempt, but:
+1. First extend KeyStoreChannel.kt to support named keys (e.g., an
+   `argKey: String` on read/write/delete)
+2. Add `AuthTokenStore` in Dart calling the extended method
+3. Port the AuthService, LoginPage, authStateProvider from the
+   abandoned Loop 22 attempt (see git log for what was tried)
