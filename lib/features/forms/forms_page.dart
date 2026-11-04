@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:field_app/app/providers.dart';
+import 'package:field_app/app/map_providers.dart';
 import 'package:field_app/app/routes.dart';
 import 'package:field_app/data/db/app_database.dart';
 import 'package:field_app/domain/form_definition.dart';
@@ -26,11 +27,12 @@ class FormsPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Forms'),
         actions: <Widget>[
-          IconButton(
-            tooltip: 'Map',
-            onPressed: () => unawaited(context.push<void>(AppRoutes.map)),
-            icon: const Icon(Icons.map_outlined),
-          ),
+          if (ref.watch(tileSourceProvider) != null)
+            IconButton(
+              tooltip: 'Map',
+              onPressed: () => unawaited(context.push<void>(AppRoutes.map)),
+              icon: const Icon(Icons.map_outlined),
+            ),
           IconButton(
             tooltip: 'Needs review',
             onPressed: () => unawaited(context.push<void>(AppRoutes.review)),

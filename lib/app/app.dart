@@ -17,6 +17,7 @@ class FieldApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'Field App',
+      debugShowCheckedModeBanner: false,
       routerConfig: ref.watch(routerProvider),
       themeMode: ThemeMode.system,
       theme: AppTheme.light(),
