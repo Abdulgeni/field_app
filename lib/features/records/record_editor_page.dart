@@ -1,14 +1,19 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:field_app/app/providers.dart';
 import 'package:field_app/app/speech_providers.dart';
 import 'package:field_app/data/db/app_database.dart';
 import 'package:field_app/data/repositories/record_repository.dart';
+import 'package:field_app/data/repositories/media_repository.dart';
 import 'package:field_app/data/repositories/repository_exceptions.dart';
 import 'package:field_app/domain/dictation.dart';
 import 'package:field_app/domain/form_definition.dart';
 import 'package:field_app/features/common/skeleton.dart';
 import 'package:field_app/features/dictation/dictation_sheet.dart';
+import 'package:field_app/features/media/media_attachments_section.dart';
+import 'package:field_app/features/media/photo_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -125,6 +130,10 @@ class _EditorForm extends ConsumerStatefulWidget {
 }
 
 class _EditorFormState extends ConsumerState<_EditorForm> {
+  /// Photos picked before the record is saved. Attached after
+  /// createRecord succeeds. Empty in edit mode (photos attach
+  /// immediately when a recordId exists).
+  final List<XFile> _stagedPhotos = <XFile>[];
   late final Map<String, Object?> _existing;
   late final Map<String, TextEditingController> _controllers;
 
@@ -176,6 +185,40 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     );
   }
 
+  Future<void> _pickPhoto({required bool fromCamera}) async {
+    final PhotoPicker picker = ref.read(photoPickerProvider);
+    final String? path = fromCamera
+        ? await picker.pickFromCamera()
+        : await picker.pickFromGallery();
+    if (path == null || !mounted) return;
+    // Edit mode: attach immediately (record already exists).
+    final String? id = widget.record?.id;
+    if (id != null) {
+      try {
+        final MediaRepository repo = ref.read(mediaRepositoryProvider);
+        final List<FormFieldSpec> specs = widget.specs;
+        if (specs.isEmpty) {
+          _message('Add a field before attaching photos');
+          return;
+        }
+        await repo.attachPhoto(
+          recordId: id,
+          fieldName: specs.first.key,
+          sourcePath: path,
+        );
+      } on MediaTooLargeException catch (e) {
+        _message('Photo too large: ${e.byteSize} > ${e.maxBytes} bytes');
+      } on Object catch (e) {
+        _message('Could not attach photo (${e.runtimeType})');
+      }
+      return;
+    }
+    // New mode: stage it.
+    setState(() {
+      _stagedPhotos.add(XFile(path));
+    });
+  }
+
   Future<void> _save() async {
     final Map<String, String> texts = <String, String>{
       for (final MapEntry<String, TextEditingController> entry
@@ -194,7 +237,30 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
           _message('Enter at least one value');
           return;
         }
-        await repository.createRecord(formId: widget.formId, fields: fields);
+        final String newId = await repository.createRecord(
+          formId: widget.formId,
+          fields: fields,
+        );
+        if (_stagedPhotos.isNotEmpty) {
+          final MediaRepository media = ref.read(mediaRepositoryProvider);
+          final List<FormFieldSpec> specs = widget.specs;
+          if (specs.isNotEmpty) {
+            final String fieldName = specs.first.key;
+            for (final XFile photo in _stagedPhotos) {
+              try {
+                await media.attachPhoto(
+                  recordId: newId,
+                  fieldName: fieldName,
+                  sourcePath: photo.path,
+                );
+              } on MediaTooLargeException {
+                _message('A photo was too large and was skipped');
+              } on Object catch (e) {
+                _message('A photo could not be attached (${e.runtimeType})');
+              }
+            }
+          }
+        }
       } else {
         await repository.updateRecord(
           record.id,
@@ -236,6 +302,37 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: <Widget>[
+                if (!isNew)
+                  MediaAttachmentsSection(recordId: widget.record!.id),
+                if (isNew) ...<Widget>[
+                  if (_stagedPhotos.isNotEmpty)
+                    _StagedPhotosPreview(
+                      photos: _stagedPhotos,
+                      onRemove: (int index) => setState(() {
+                        _stagedPhotos.removeAt(index);
+                      }),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: Row(
+                      children: <Widget>[
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              unawaited(_pickPhoto(fromCamera: true)),
+                          icon: const Icon(Icons.photo_camera_outlined),
+                          label: const Text('Take photo'),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              unawaited(_pickPhoto(fromCamera: false)),
+                          icon: const Icon(Icons.photo_library_outlined),
+                          label: const Text('Gallery'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 for (final FormFieldSpec spec in widget.specs)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
@@ -259,6 +356,73 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
                   ),
               ],
             ),
+    );
+  }
+}
+
+/// A horizontal strip of photos the user picked but hasn't saved yet.
+///
+/// Shown only on the new-record screen. Once the record is saved, the
+/// staged photos are attached to it and the strip stops appearing
+/// (the screen pops after save).
+class _StagedPhotosPreview extends StatelessWidget {
+  const _StagedPhotosPreview({required this.photos, required this.onRemove});
+
+  final List<XFile> photos;
+  final void Function(int index) onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Text(
+            '${photos.length} photo${photos.length == 1 ? "" : "s"} to attach on save',
+            style: theme.textTheme.titleSmall,
+          ),
+        ),
+        SizedBox(
+          height: 88,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: photos.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (BuildContext context, int index) {
+              return Stack(
+                clipBehavior: Clip.none,
+                children: <Widget>[
+                  Container(
+                    width: 88,
+                    height: 88,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: theme.colorScheme.outline),
+                      borderRadius: BorderRadius.circular(8),
+                      image: DecorationImage(
+                        image: FileImage(File(photos[index].path)),
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: -8,
+                    right: -8,
+                    child: IconButton(
+                      tooltip: 'Remove',
+                      iconSize: 20,
+                      onPressed: () => onRemove(index),
+                      icon: const Icon(Icons.cancel),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

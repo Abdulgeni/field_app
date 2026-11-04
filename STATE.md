@@ -64,3 +64,77 @@
 - Actual CI run (needs a git push to trigger)
 - ubuntu-latest + Flutter 3.47.8 combination (should work; the
   flutter-action setup supports any Flutter SDK version)
+
+## Loop 17: verified complete on CI (2026-11-04)
+
+All four GitHub Actions jobs green at commit c94e540:
+
+| Job | What it proves |
+|---|---|
+| analyze-and-test | dart format clean, flutter analyze 0/0/0, 430 tests passing |
+| build-debug | debug APK builds from clean Linux checkout |
+| build-release | release APK builds with R8 minification, signing config, split-per-abi |
+| skip-guard | skip count is exactly 8, cannot silently grow |
+
+### What CI found that local didn't
+
+- 3 analyzer issues on fresh analysis (cached local analysis missed them):
+  unused field `_keyName`, unused local `outboxBefore`, unbraced multi-line if in tile_source.dart
+- `maplibre_gl 0.26.2` requires Java 21 (`sourceCompatibility = VERSION_21`); CI was pinned to Java 17
+- `dart format .` crashes on a stale `build/` directory path; CI formats only `lib/ test/`
+
+### What was fixed
+
+- Analyzer: 28 infos → 0 (dart fix + targeted edits)
+- CI: Java 17 → 21 in both build jobs
+- Release artifact: universal APK (89.4 MB) → split-per-abi (~30 MB arm64, ~28 MB armv7)
+- Backup files removed from git, .gitignore extended, .gitattributes added for line-ending normalization
+
+### Local vs CI
+
+Local `flutter analyze` uses incremental caching; CI runs fresh every time.
+CI is the source of truth for "does this build clean" — not local analysis.
+This is why the workflow exists and why it runs on every push.
+
+## Loop 18: Photo capture (2026-11-04)
+
+### What works
+- `image_picker ^1.1.2` spike passed (builds on Flutter 3.47.8 + Java 21).
+- `PhotoPicker` interface with two implementations:
+  - `ImagePickerPhotoPicker` (production, uses image_picker plugin)
+  - `StubPhotoPicker` (tests, returns configurable paths without
+    invoking platform channels)
+- `photoPickerProvider` in `lib/app/providers.dart` — injectable
+- `MediaAttachmentsSection` is now mounted in `record_editor_page.dart`:
+  - Edit mode: shows existing photos with status badges + retry/delete
+  - New mode: no section (record doesn't exist yet)
+- "Take photo" and "Gallery" buttons added to editor:
+  - Edit mode: picks → attaches → the media queue uploads (or stays pending)
+  - New mode: picks → stages in `_stagedPhotos` → attached after Save
+- `_StagedPhotosPreview` shows picked photos before Save with remove buttons
+- `MediaRepository.attachPhoto` is used from the UI for the first time
+  (was built in Loop 9, dead code until now)
+- System camera intent used — no `CAMERA` permission added (manifest test
+  still passes, permission count is still 5)
+
+### Design decisions
+- Photos attach immediately in edit mode (record already exists)
+- Photos stage in memory in new-record mode, attach after `createRecord`
+  succeeds (one Save action includes the photos)
+- Photo attach failure after save: record is kept, photo is skipped with
+  a snackbar (a record with no photo is better than a failed save)
+- No thumbnail persistence needed: `ImageCompressor` writes WebP at 1600px
+  max, which is small enough to display directly. Loop 9's deletion of
+  the original after upload doesn't affect this because we show the
+  compressed WebP (which IS the stored file).
+
+### Verified
+- flutter analyze: 0/0/0
+- flutter test: 430 passing, 8 skipped (unchanged — no new tests this loop)
+- flutter build apk --debug: succeeds, installs on device
+- Manifest unchanged (no CAMERA permission added)
+
+### Unverified
+- On-device photo capture (user must tap the buttons to confirm)
+- Demo sync flow for media (needs SYNC_DEMO=true build — statuses will
+  show but no upload will happen without the demo server)

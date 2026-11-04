@@ -35,6 +35,7 @@ import 'package:field_app/sync/triggers/connectivity_source.dart';
 import 'package:field_app/sync/triggers/media_signals.dart';
 import 'package:field_app/sync/triggers/outbox_signals.dart';
 import 'package:field_app/sync/triggers/reachability_probe.dart';
+import 'package:field_app/features/media/photo_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final Provider<Clock> clockProvider = Provider<Clock>(
@@ -141,6 +142,10 @@ final mediaAssetsProvider = StreamProvider.family<List<MediaAsset>, String>((
 ) {
   return ref.watch(mediaRepositoryProvider).watchForRecord(recordId);
 });
+
+final Provider<PhotoPicker> photoPickerProvider = Provider<PhotoPicker>(
+  (Ref ref) => const ImagePickerPhotoPicker(),
+);
 
 final StreamProvider<List<FieldForm>> formsProvider =
     StreamProvider<List<FieldForm>>((Ref ref) {
