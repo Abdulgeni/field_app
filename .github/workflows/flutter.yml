@@ -42,7 +42,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.8'
@@ -65,7 +65,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.8'
@@ -73,9 +73,9 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Build release (uses debug signing — CI only verifies build)
-        run: flutter build apk --release
-      - name: Upload release APK (unsigned/debug-signed)
+        run: flutter build apk --release --split-per-abi
+      - name: Upload release APKs (split-per-abi)
         uses: actions/upload-artifact@v4
         with:
-          name: app-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: app-release-split
+          path: build/app/outputs/flutter-apk/app-*-release.apk
