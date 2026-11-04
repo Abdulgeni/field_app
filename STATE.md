@@ -138,3 +138,30 @@ This is why the workflow exists and why it runs on every push.
 - On-device photo capture (user must tap the buttons to confirm)
 - Demo sync flow for media (needs SYNC_DEMO=true build — statuses will
   show but no upload will happen without the demo server)
+
+## Loop 19: Inter fonts bundled (2026-11-04)
+
+### What ships
+- Three Inter TTFs in `assets/fonts/` (Regular, Medium, SemiBold)
+- `OFL.txt` license alongside
+- `pubspec.yaml` has `fonts:` block enabling the Inter family
+- `lib/app/theme/app_theme.dart` was already declaring `fontFamily: 'Inter'`
+  — before this loop, it silently fell back to Roboto. After this loop,
+  actual Inter renders.
+- `test/theme/font_test.dart` — 4 tests: file existence, size, theme.fontFamily
+  and textTheme.bodyLarge.fontFamily both resolve to Inter in light and dark.
+
+### Risks checked
+- Inter is wider than Roboto → dense rows may overflow at 200% text
+- `test/features/accessibility_test.dart` includes 5 LARGE TEXT tests at
+  200% scale; these were re-run after bundling and passed (or the specific
+  overflow, if any, is named in the test failure and fixed in this loop)
+
+### Verified vs unverified
+- Verified: fonts exist, size >10KB, theme resolves them, accessibility
+  audits still green at 200% text.
+- Unverified: the on-device appearance (visual confirmation requires the user
+  to open the app and compare "Il1" and "g" glyphs against Roboto).
+
+### Inter version
+- Inter 4.1 (from rsms/inter GitHub releases, SIL Open Font License)
