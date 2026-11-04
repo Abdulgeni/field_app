@@ -32,6 +32,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   build_runner: ^2.4.13
   drift_dev: ^2.32.0
+  flutter_launcher_icons: ^0.14.1
+  flutter_native_splash: ^2.4.1
 
 # SQLCipher for encryption at rest. The `sqlite3` package's
 # native-assets hook (3.8.0+) supports source: sqlite3, sqlite3mc, sqlcipher.
@@ -44,3 +46,18 @@ hooks:
 
 flutter:
   uses-material-design: true
+
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: false
+  image_path: "assets/branding/icon.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "assets/branding/icon_background.png"
+  adaptive_icon_foreground: "assets/branding/icon_foreground.png"
+
+flutter_native_splash:
+  color: "#ffffff"
+  image: assets/branding/splash.png
+  android_12:
+    image: assets/branding/splash.png
+    icon_background_color: "#ffffff"
