@@ -2,24 +2,22 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:field_app/app/providers.dart';
-import 'package:field_app/app/speech_providers.dart';
+import 'package:field_app/app/routes.dart';
 import 'package:field_app/data/db/app_database.dart';
-import 'package:field_app/data/repositories/record_repository.dart';
 import 'package:field_app/data/repositories/media_repository.dart';
+import 'package:field_app/data/repositories/record_repository.dart';
 import 'package:field_app/data/repositories/repository_exceptions.dart';
-import 'package:field_app/domain/dictation.dart';
 import 'package:field_app/domain/form_definition.dart';
 import 'package:field_app/features/common/skeleton.dart';
-import 'package:field_app/features/dictation/dictation_sheet.dart';
 import 'package:field_app/features/media/media_attachments_section.dart';
 import 'package:field_app/features/media/photo_picker.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
-/// Creates or edits one record, with text fields taken from its form.
+/// Creates or edits one record, with typed widgets per field.
 class RecordEditorPage extends ConsumerWidget {
   const RecordEditorPage({required this.formId, this.recordId, super.key});
   final String formId;
@@ -27,15 +25,13 @@ class RecordEditorPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final String? id = recordId;
     final AsyncValue<FieldForm?> formAsync = ref.watch(formProvider(formId));
-    final AsyncValue<FieldRecord?>? recordAsync = id == null
-        ? null
-        : ref.watch(recordProvider(id));
+    final AsyncValue<FieldRecord?>? recordAsync =
+        recordId == null ? null : ref.watch(recordProvider(recordId!));
     return formAsync.when(
       loading: () =>
           const _Shell(title: 'Record', body: SkeletonList(count: 3)),
-      error: (Object error, StackTrace stack) => const _Shell(
+      error: (Object e, StackTrace s) => const _Shell(
         title: 'Record',
         body: EmptyState(
           icon: Icons.error_outline,
@@ -47,37 +43,40 @@ class RecordEditorPage extends ConsumerWidget {
         if (form == null) {
           return const _Shell(
             title: 'Record',
-            body: _NotFound('Form not found'),
+            body: EmptyState(
+              icon: Icons.search_off,
+              title: 'Form not found',
+              message: 'It may have been deleted.',
+            ),
           );
         }
         final List<FormFieldSpec> specs = parseFormFields(form.definitionJson);
-        if (recordAsync == null) {
-          return _EditorForm(
-            key: const ValueKey<String>('new'),
-            formId: formId,
-            specs: specs,
-          );
+        if (recordId == null) {
+          return _EditorForm(formId: formId, specs: specs);
         }
-        return recordAsync.when(
+        return recordAsync!.when(
           loading: () =>
-              const _Shell(title: 'Record', body: SkeletonList(count: 3)),
-          error: (Object error, StackTrace stack) => const _Shell(
+              const _Shell(title: 'Record', body: SkeletonList(count: 2)),
+          error: (Object e, StackTrace s) => const _Shell(
             title: 'Record',
-            body: _NotFound("Couldn't load the record"),
+            body: EmptyState(
+              icon: Icons.error_outline,
+              title: "Couldn't load the record",
+              message: 'Go back and try again.',
+            ),
           ),
           data: (FieldRecord? record) {
             if (record == null) {
               return const _Shell(
                 title: 'Record',
-                body: _NotFound('Record not found'),
+                body: EmptyState(
+                  icon: Icons.search_off,
+                  title: 'Record not found',
+                  message: 'It may have been deleted.',
+                ),
               );
             }
-            return _EditorForm(
-              key: ValueKey<String>(record.id),
-              formId: formId,
-              specs: specs,
-              record: record,
-            );
+            return _EditorForm(formId: formId, specs: specs, record: record);
           },
         );
       },
@@ -89,72 +88,48 @@ class _Shell extends StatelessWidget {
   const _Shell({required this.title, required this.body});
   final String title;
   final Widget body;
-
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: body,
-    );
-  }
-}
-
-class _NotFound extends StatelessWidget {
-  const _NotFound(this.message);
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return EmptyState(
-      icon: Icons.search_off,
-      title: message,
-      message: 'It may have been deleted.',
-    );
-  }
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: body,
+      );
 }
 
 class _EditorForm extends ConsumerStatefulWidget {
-  const _EditorForm({
-    required this.formId,
-    required this.specs,
-    this.record,
-    super.key,
-  });
-
+  const _EditorForm({required this.formId, required this.specs, this.record, super.key});
   final String formId;
   final List<FormFieldSpec> specs;
   final FieldRecord? record;
-
   @override
   ConsumerState<_EditorForm> createState() => _EditorFormState();
 }
 
 class _EditorFormState extends ConsumerState<_EditorForm> {
-  /// Photos picked before the record is saved. Attached after
-  /// createRecord succeeds. Empty in edit mode (photos attach
-  /// immediately when a recordId exists).
+  final Map<String, TextEditingController> _controllers = <String, TextEditingController>{};
+  final Map<String, Object?> _values = <String, Object?>{};
   final List<XFile> _stagedPhotos = <XFile>[];
   late final Map<String, Object?> _existing;
-  late final Map<String, TextEditingController> _controllers;
 
   @override
   void initState() {
     super.initState();
     final FieldRecord? record = widget.record;
-    _existing = record == null
-        ? <String, Object?>{}
-        : decodeRecordData(record.dataJson);
-    final Map<String, String> texts = textsFromData(widget.specs, _existing);
-    _controllers = <String, TextEditingController>{
-      for (final FormFieldSpec spec in widget.specs)
-        spec.key: TextEditingController(text: texts[spec.key] ?? ''),
-    };
+    _existing = record == null ? <String, Object?>{} : decodeRecordData(record.dataJson);
+    for (final FormFieldSpec spec in widget.specs) {
+      final Object? value = _existing[spec.key];
+      _values[spec.key] = value;
+      if (spec.type == FormFieldType.text ||
+          spec.type == FormFieldType.number ||
+          spec.type == FormFieldType.choice) {
+        _controllers[spec.key] = TextEditingController(text: value?.toString() ?? '');
+      }
+    }
   }
 
   @override
   void dispose() {
-    for (final TextEditingController controller in _controllers.values) {
-      controller.dispose();
+    for (final TextEditingController c in _controllers.values) {
+      c.dispose();
     }
     super.dispose();
   }
@@ -164,46 +139,37 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Future<void> _dictate(FormFieldSpec spec) async {
-    final TextEditingController? controller = _controllers[spec.key];
-    if (controller == null) return;
-    final DictationResult? result = await showDictationSheet(
+  Future<void> _pickDate(FormFieldSpec spec) async {
+    final DateTime now = DateTime.now();
+    final DateTime? current = _values[spec.key] is String
+        ? DateTime.tryParse(_values[spec.key] as String)
+        : null;
+    final DateTime? picked = await showDatePicker(
       context: context,
-      gateway: ref.read(speechGatewayProvider),
-      fieldLabel: spec.label,
-      existingText: controller.text,
+      initialDate: current ?? now,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2100),
     );
-    if (result == null || !mounted) return;
-    final String merged = mergeDraft(
-      existing: controller.text,
-      draft: result.text,
-      mode: result.mode,
-    );
-    controller.value = TextEditingValue(
-      text: merged,
-      selection: TextSelection.collapsed(offset: merged.length),
-    );
+    if (picked == null) return;
+    setState(() {
+      _values[spec.key] = picked.toIso8601String().split('T').first;
+    });
   }
 
-  Future<void> _pickPhoto({required bool fromCamera}) async {
+  Future<void> _pickPhoto(FormFieldSpec spec, {required bool fromCamera}) async {
     final PhotoPicker picker = ref.read(photoPickerProvider);
     final String? path = fromCamera
         ? await picker.pickFromCamera()
         : await picker.pickFromGallery();
     if (path == null || !mounted) return;
-    // Edit mode: attach immediately (record already exists).
-    final String? id = widget.record?.id;
-    if (id != null) {
+    // Edit mode: attach to the media queue immediately.
+    final FieldRecord? record = widget.record;
+    if (record != null) {
       try {
         final MediaRepository repo = ref.read(mediaRepositoryProvider);
-        final List<FormFieldSpec> specs = widget.specs;
-        if (specs.isEmpty) {
-          _message('Add a field before attaching photos');
-          return;
-        }
         await repo.attachPhoto(
-          recordId: id,
-          fieldName: specs.first.key,
+          recordId: record.id,
+          fieldName: spec.key,
           sourcePath: path,
         );
       } on MediaTooLargeException catch (e) {
@@ -214,25 +180,33 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
       return;
     }
     // New mode: stage it.
-    setState(() {
-      _stagedPhotos.add(XFile(path));
-    });
+    setState(() => _stagedPhotos.add(XFile(path)));
   }
 
   Future<void> _save() async {
-    final Map<String, String> texts = <String, String>{
-      for (final MapEntry<String, TextEditingController> entry
-          in _controllers.entries)
-        entry.key: entry.value.text,
-    };
+    // Build the typed value map from controllers + _values.
+    final Map<String, String> texts = <String, String>{};
+    for (final FormFieldSpec spec in widget.specs) {
+      switch (spec.type) {
+        case FormFieldType.text:
+        case FormFieldType.number:
+        case FormFieldType.choice:
+          texts[spec.key] = _controllers[spec.key]?.text ?? '';
+        case FormFieldType.date:
+        case FormFieldType.location:
+        case FormFieldType.photo:
+          final Object? v = _values[spec.key];
+          if (v != null) texts[spec.key] = v.toString();
+        case FormFieldType.boolean:
+          texts[spec.key] = (_values[spec.key] == true).toString();
+      }
+    }
+
     final FieldRecord? record = widget.record;
     final RecordRepository repository = ref.read(recordRepositoryProvider);
     try {
       if (record == null) {
-        final Map<String, Object?> fields = fieldsForCreate(
-          widget.specs,
-          texts,
-        );
+        final Map<String, Object?> fields = fieldsForCreate(widget.specs, texts);
         if (fields.isEmpty) {
           _message('Enter at least one value');
           return;
@@ -241,23 +215,18 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
           formId: widget.formId,
           fields: fields,
         );
-        if (_stagedPhotos.isNotEmpty) {
+        if (_stagedPhotos.isNotEmpty && widget.specs.isNotEmpty) {
           final MediaRepository media = ref.read(mediaRepositoryProvider);
-          final List<FormFieldSpec> specs = widget.specs;
-          if (specs.isNotEmpty) {
-            final String fieldName = specs.first.key;
-            for (final XFile photo in _stagedPhotos) {
-              try {
-                await media.attachPhoto(
-                  recordId: newId,
-                  fieldName: fieldName,
-                  sourcePath: photo.path,
-                );
-              } on MediaTooLargeException {
-                _message('A photo was too large and was skipped');
-              } on Object catch (e) {
-                _message('A photo could not be attached (${e.runtimeType})');
-              }
+          final String fieldName = widget.specs.first.key;
+          for (final XFile photo in _stagedPhotos) {
+            try {
+              await media.attachPhoto(
+                recordId: newId,
+                fieldName: fieldName,
+                sourcePath: photo.path,
+              );
+            } on Object {
+              // best effort
             }
           }
         }
@@ -282,7 +251,6 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
   @override
   Widget build(BuildContext context) {
     final bool isNew = widget.record == null;
-    final bool dictation = ref.watch(dictationEnabledProvider);
     return Scaffold(
       appBar: AppBar(
         title: Text(isNew ? 'New record' : 'Edit record'),
@@ -304,70 +272,157 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
               children: <Widget>[
                 if (!isNew)
                   MediaAttachmentsSection(recordId: widget.record!.id),
-                if (isNew) ...<Widget>[
-                  if (_stagedPhotos.isNotEmpty)
-                    _StagedPhotosPreview(
-                      photos: _stagedPhotos,
-                      onRemove: (int index) => setState(() {
-                        _stagedPhotos.removeAt(index);
-                      }),
-                    ),
+                if (isNew && _stagedPhotos.isNotEmpty)
+                  _StagedPhotosPreview(
+                    photos: _stagedPhotos,
+                    onRemove: (int i) => setState(() => _stagedPhotos.removeAt(i)),
+                  ),
+                if (isNew)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    padding: const EdgeInsets.only(bottom: 16),
                     child: Row(
                       children: <Widget>[
                         OutlinedButton.icon(
-                          onPressed: () =>
-                              unawaited(_pickPhoto(fromCamera: true)),
+                          onPressed: () => unawaited(_pickPhoto(
+                            widget.specs.first,
+                            fromCamera: true,
+                          )),
                           icon: const Icon(Icons.photo_camera_outlined),
-                          label: const Text('Take photo'),
+                          label: const Text('Camera'),
                         ),
                         const SizedBox(width: 8),
                         OutlinedButton.icon(
-                          onPressed: () =>
-                              unawaited(_pickPhoto(fromCamera: false)),
+                          onPressed: () => unawaited(_pickPhoto(
+                            widget.specs.first,
+                            fromCamera: false,
+                          )),
                           icon: const Icon(Icons.photo_library_outlined),
                           label: const Text('Gallery'),
                         ),
                       ],
                     ),
                   ),
-                ],
                 for (final FormFieldSpec spec in widget.specs)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
-                    child: TextField(
-                      controller: _controllers[spec.key],
-                      minLines: 1,
-                      maxLines: 5,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: spec.label,
-                        border: const OutlineInputBorder(),
-                        suffixIcon: dictation
-                            ? IconButton(
-                                tooltip: 'Dictate ${spec.label}',
-                                icon: const Icon(Icons.mic_none),
-                                onPressed: () => unawaited(_dictate(spec)),
-                              )
-                            : null,
-                      ),
-                    ),
+                    child: _buildField(spec),
                   ),
               ],
             ),
     );
   }
+
+  Widget _buildField(FormFieldSpec spec) {
+    switch (spec.type) {
+      case FormFieldType.text:
+        return TextField(
+          controller: _controllers[spec.key],
+          minLines: 1,
+          maxLines: 5,
+          decoration: InputDecoration(
+            labelText: spec.label,
+            border: const OutlineInputBorder(),
+          ),
+        );
+      case FormFieldType.number:
+        return TextField(
+          controller: _controllers[spec.key],
+          keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+          decoration: InputDecoration(
+            labelText: spec.label,
+            border: const OutlineInputBorder(),
+            suffixText: 'number',
+          ),
+        );
+      case FormFieldType.date:
+        final String? current = _values[spec.key] as String?;
+        return InkWell(
+          onTap: () => unawaited(_pickDate(spec)),
+          child: InputDecorator(
+            decoration: InputDecoration(
+              labelText: spec.label,
+              border: const OutlineInputBorder(),
+              suffixIcon: const Icon(Icons.calendar_today),
+            ),
+            child: Text(current ?? 'Pick a date'),
+          ),
+        );
+      case FormFieldType.boolean:
+        final bool value = _values[spec.key] == true;
+        return SwitchListTile(
+          title: Text(spec.label),
+          value: value,
+          onChanged: (bool v) => setState(() => _values[spec.key] = v),
+        );
+      case FormFieldType.choice:
+        return DropdownButtonFormField<String>(
+          initialValue: _controllers[spec.key]?.text.isEmpty ?? true
+              ? null
+              : _controllers[spec.key]!.text,
+          decoration: InputDecoration(
+            labelText: spec.label,
+            border: const OutlineInputBorder(),
+          ),
+          items: <DropdownMenuItem<String>>[
+            for (final String opt in spec.options)
+              DropdownMenuItem<String>(value: opt, child: Text(opt)),
+          ],
+          onChanged: (String? v) {
+            setState(() => _controllers[spec.key]?.text = v ?? '');
+          },
+        );
+      case FormFieldType.location:
+        return Row(
+          children: <Widget>[
+            Expanded(
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: spec.label,
+                  border: const OutlineInputBorder(),
+                ),
+                child: Text(_values[spec.key]?.toString() ?? 'No location'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: 'Use my location',
+              icon: const Icon(Icons.my_location),
+              onPressed: () {
+                _message('Location capture is not implemented yet');
+              },
+            ),
+          ],
+        );
+      case FormFieldType.photo:
+        return Row(
+          children: <Widget>[
+            Expanded(
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: spec.label,
+                  border: const OutlineInputBorder(),
+                ),
+                child: Text(_values[spec.key]?.toString() ?? 'No photo'),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Take photo',
+              icon: const Icon(Icons.photo_camera),
+              onPressed: () => unawaited(_pickPhoto(spec, fromCamera: true)),
+            ),
+            IconButton(
+              tooltip: 'From gallery',
+              icon: const Icon(Icons.photo_library),
+              onPressed: () => unawaited(_pickPhoto(spec, fromCamera: false)),
+            ),
+          ],
+        );
+    }
+  }
 }
 
-/// A horizontal strip of photos the user picked but hasn't saved yet.
-///
-/// Shown only on the new-record screen. Once the record is saved, the
-/// staged photos are attached to it and the strip stops appearing
-/// (the screen pops after save).
 class _StagedPhotosPreview extends StatelessWidget {
   const _StagedPhotosPreview({required this.photos, required this.onRemove});
-
   final List<XFile> photos;
   final void Function(int index) onRemove;
 
@@ -378,20 +433,17 @@ class _StagedPhotosPreview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text(
-            '${photos.length} photo${photos.length == 1 ? "" : "s"} to attach on save',
-            style: theme.textTheme.titleSmall,
-          ),
+          padding: const EdgeInsets.fromLTRB(0, 8, 0, 4),
+          child: Text('${photos.length} photo(s) to attach on save',
+              style: theme.textTheme.titleSmall),
         ),
         SizedBox(
           height: 88,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
             itemCount: photos.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (BuildContext context, int index) {
+            itemBuilder: (BuildContext context, int i) {
               return Stack(
                 clipBehavior: Clip.none,
                 children: <Widget>[
@@ -402,7 +454,7 @@ class _StagedPhotosPreview extends StatelessWidget {
                       border: Border.all(color: theme.colorScheme.outline),
                       borderRadius: BorderRadius.circular(8),
                       image: DecorationImage(
-                        image: FileImage(File(photos[index].path)),
+                        image: FileImage(File(photos[i].path)),
                         fit: BoxFit.cover,
                       ),
                     ),
@@ -413,7 +465,7 @@ class _StagedPhotosPreview extends StatelessWidget {
                     child: IconButton(
                       tooltip: 'Remove',
                       iconSize: 20,
-                      onPressed: () => onRemove(index),
+                      onPressed: () => onRemove(i),
                       icon: const Icon(Icons.cancel),
                     ),
                   ),

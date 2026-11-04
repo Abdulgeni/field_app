@@ -6,6 +6,7 @@ import 'package:field_app/features/records/record_editor_page.dart';
 import 'package:field_app/features/records/records_page.dart';
 import 'package:field_app/features/review/conflict_history_page.dart';
 import 'package:field_app/features/review/review_queue_page.dart';
+import 'package:field_app/features/forms/form_builder_page.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -41,6 +42,18 @@ GoRouter buildRouter() {
               ),
             ],
           ),
+          // Form builder route
+
+          GoRoute(
+
+            path: 'forms/new',
+
+            builder: (BuildContext context, GoRouterState state) =>
+
+                const FormBuilderPage(),
+
+          ),
+
           GoRoute(
             path: 'forms/:formId',
             builder: (BuildContext context, GoRouterState state) =>
