@@ -14,6 +14,7 @@ import 'package:field_app/data/db/enums.dart';
 import 'package:field_app/data/media/image_compressor.dart';
 import 'package:field_app/data/media/media_file_store.dart';
 import 'package:field_app/data/remote/media_api.dart';
+import 'package:field_app/data/remote/http_sync_api.dart';
 import 'package:field_app/data/remote/pull_api.dart';
 import 'package:field_app/data/remote/sync_api.dart';
 import 'package:field_app/data/repositories/form_repository.dart';
@@ -124,6 +125,13 @@ final Provider<MediaFileStore> mediaFileStoreProvider =
     Provider<MediaFileStore>(
       (Ref ref) => MediaFileStore(root: defaultMediaDirectory),
     );
+
+/// Reads SYNC_URL from --dart-define. Returns null when unset (debug demo mode).
+final Provider<HttpSyncApi?> syncApiFromEnvProvider = Provider<HttpSyncApi?>((Ref ref) {
+  const String url = String.fromEnvironment('SYNC_URL');
+  if (url.isEmpty) return null;
+  return HttpSyncApi(baseUrl: url);
+});
 
 final Provider<MediaRepository> mediaRepositoryProvider =
     Provider<MediaRepository>((Ref ref) {

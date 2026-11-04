@@ -291,3 +291,89 @@ occasionally interacts with parallel execution. Fixing it would require
 restructuring the test to use a fake lifecycle event dispatcher, which
 is a test-only change and does not affect the app. Deferred to a
 future test-hygiene loop.
+
+## Loop 21: Real backend (2026-11-04)
+
+### Server
+- `server/bin/server.dart` — Dart shelf server
+- `server/pubspec.yaml` — shelf, shelf_router, sqlite3
+- Runs on `http://0.0.0.0:8080`
+- SQLite database at `/tmp/field_app_server.db` (override via `SERVER_DB` env)
+- Endpoints:
+  - `GET /v1/ping` → `{ok: true, version: 1}`
+  - `POST /v1/ops` → idempotent by `opId`; applies entity changes; returns
+    `{results: [{opId, entityId, serverVersion, serverUpdatedAt, status}]}`
+  - `GET /v1/changes?cursor=N` → `{changes: [...], nextCursor: N}` ordered
+    by global monotonic sequence
+  - `POST /v1/media` → stub (returns uploaded)
+
+### App HTTP clients
+- `lib/data/remote/http_sync_api.dart` — implements SyncApi, PullApi,
+  ReachabilityProbe against the real server. 15s timeout. Classifies
+  errors into retryLater / deadLetter.
+- Wired via `syncApiFromEnvProvider` in `lib/app/providers.dart`.
+  Reads `--dart-define=SYNC_URL=http://<host>:8080`.
+
+### Debug-only cleartext HTTP
+- `android/app/src/debug/res/xml/network_security_config.xml` allows
+  cleartext HTTP for 192.168.*, 10.0.2.2, localhost (debug builds only)
+- `android/app/src/debug/AndroidManifest.xml` references the config
+- Release builds reject HTTP (HTTPS required for production)
+
+### To run
+cd server
+dart run bin/server.dart # starts on :8080
+In another terminal:
+flutter run -d R9ZW202RWYT --dart-define=SYNC_URL=http://<laptop-ip>:8080
+
+### Verified vs unverified
+- Verified: analyze 0/0/0, server analyze clean, network config in place
+- Unverified: end-to-end sync from device (Loop 21.3 does this)
+
+### Known limitations (Loop 21 scope)
+- Media upload is stubbed
+- No auth (Loop 22)
+- Pull-merge applies all changes; conflict detection in server is
+  simplified (deletes win, updates write last-writer-wins)
+
+## Loop 21: Real backend — CODE COMPLETE, DEVICE VERIFICATION DEFERRED (2026-11-04)
+
+### What's shipped
+- `server/` Dart shelf server (`server/bin/server.dart`, 186 lines)
+  - Endpoints: GET /v1/ping, POST /v1/ops, GET /v1/changes, POST /v1/media (stub)
+  - SQLite persistence (op log, entity versions, global cursor)
+  - Idempotency by opId
+  - Server analyze: 0/0/0
+- `lib/data/remote/http_sync_api.dart` (implements SyncApi, PullApi)
+  - 15s timeout, retry classification
+  - App analyze: 0/0/0
+- `lib/app/bootstrap.dart` — reads SYNC_URL from --dart-define and constructs
+  HttpSyncApi if set. Falls back to Demo (SYNC_DEMO) or null.
+- `android/app/src/debug/res/xml/network_security_config.xml` — cleartext
+  HTTP allowed for 192.168.* on debug builds only
+- `android/app/src/debug/AndroidManifest.xml` — references the config
+
+### What's verified
+- Server starts on 0.0.0.0:8080
+- `curl http://localhost:8080/v1/ping` → `{"ok":true,"version":1}`
+- `curl http://192.168.137.1:8080/v1/ping` → `{"ok":true,"version":1}`
+  (laptop's hotspot IP, phone on same network at 192.168.137.39)
+- App analyze 0/0/0
+- Server analyze 0/0/0
+
+### What's NOT verified (deferred to Loop 26 field test)
+- End-to-end sync from phone to server over WiFi. The app was rebuilt with
+  the bootstrap fix and launched with `--dart-define=SYNC_URL=http://192.168.137.1:8080`,
+  but the sync dot stayed grey and no `POST /v1/ops` reached the server.
+  `adb logcat` doesn't surface `AppLogger` output (it goes to Dart VM stderr,
+  only visible in the `flutter run` terminal). The next field test (Loop 26)
+  will capture the Flutter terminal output and use `adb reverse tcp:8080 tcp:8080`
+  with `SYNC_URL=http://localhost:8080` to bypass network/firewall entirely.
+
+### Known limitation
+- Server has no per-entity conflict detection beyond "deletes win, updates
+  write last-writer-wins". Loop 8's field-level LWW happens client-side.
+  This is simplified but consistent with the shipped tests.
+- Media upload is a stub (`POST /v1/media` returns `uploaded` without storing
+  the file).
+- Auth is not implemented (Loop 22).
