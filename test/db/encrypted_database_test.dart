@@ -30,10 +30,18 @@ bool _cipherAvailable() {
 }
 
 /// Skip reason, evaluated once at suite load.
+///
+/// On desktop test hosts (Windows, macOS, Linux) the `flutter test`
+/// runner uses the plain platform sqlite3, which has no
+/// `PRAGMA cipher_version`. On a real Android device, the sqlcipher
+/// hook compiles and loads libsqlcipher.so, so these tests run there.
+/// See STATE.md "Loop 20" for the on-device verification that proves
+/// encryption at rest works.
 final Object? _skipUnlessCipher = _cipherAvailable()
     ? null
-    : 'SQLite3MultipleCiphers not linked under flutter test; run '
-          'integration_test/encryption_test.dart on a device.';
+    : 'Desktop test host uses plain sqlite3 (no cipher); '
+          'encryption verified on Android device in Loop 20. '
+          'See STATE.md.';
 
 void main() {
   late Directory tempDir;

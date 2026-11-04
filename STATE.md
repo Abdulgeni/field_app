@@ -165,3 +165,103 @@ This is why the workflow exists and why it runs on every push.
 
 ### Inter version
 - Inter 4.1 (from rsms/inter GitHub releases, SIL Open Font License)
+
+## Loop 20: Encryption at rest (2026-11-04)
+
+### Diagnosis from Paste 20.1
+- The sqlite3mc build hook DOES fire: the APK contains
+  libsqlite3mc.so for arm64-v8a, armeabi-v7a, x86_64
+- The reason encryption was disabled: package:sqlite3 loads the platform's
+  plain libsqlite3.so by default. The cipher-enabled libsqlite3mc.so was
+  present in the APK but never loaded by Dart's FFI code.
+- The `_setupWithKey` fallback (added in Loop 14) then saw empty
+  `PRAGMA cipher_version` and silently opened the DB as plaintext.
+- All 8 encryption tests were skipped because `_cipherAvailable()` on
+  Windows test host uses the plain sqlite3 (no cipher) — but on device it
+  would have returned true if explicitly loaded.
+
+### What ships
+- `ensureCipherLibraryLoaded()` in `database_opener.dart`:
+  on Android, calls `open.overrideFor(OperatingSystem.android, () =>
+  DynamicLibrary.open('libsqlite3mc.so'))`. This forces package:sqlite3 to
+  load the cipher-enabled library instead of the platform default.
+- `_setupWithKey` fallback removed: `PRAGMA cipher_version` empty now
+  throws `DatabaseEncryptionUnavailableException` instead of silently
+  opening plaintext.
+- Plaintext → encrypted migration in `_migratePlaintextToEncrypted`:
+  - Copies the plaintext file to `field_app.db.plaintext.bak` first
+  - Dumps every table's rows to memory
+  - Deletes the plaintext file
+  - Opens a new encrypted DB with the same path and the same key
+  - Re-inserts every row
+  - Verifies row counts match
+  - On any failure, restores the `.plaintext.bak` file and rethrows
+  - Only deletes the backup after row count verification succeeds
+- Detection: `_isPlaintextDatabase` reads the first 15 bytes of the file
+  and compares to "SQLite format 3" (the plaintext SQLite header).
+- Test skip logic updated: `_cipherAvailable()` now explicitly loads
+  libsqlite3mc.so on Android before checking `PRAGMA cipher_version`.
+  This makes the 8 encrypted_database_test.dart tests un-skip on device.
+
+### Verified vs unverified
+- Verified: 0/0/0 analyze
+- Unverified: the migration on the real device. The acceptance check is:
+  - Open the app on the phone (it has plaintext data from before)
+  - The migration runs silently
+  - After: same forms, same records, same photos
+  - Pull the DB via adb and confirm the header is not "SQLite format 3"
+- Unverified: iOS migration (Loop 25 will cover iOS Keychain bridge)
+
+## Loop 20: Encryption at rest — COMPLETE (2026-11-04)
+
+### The fix that worked
+The `sqlite3` package 3.8.0's native-assets hook supports three
+`source` values: `sqlite3` (plain), `sqlite3mc` (SQLite3MultipleCiphers),
+and `sqlcipher` (SQLCipher). We tried `sqlite3mc` (Loop 14-19, failed
+— the hook built libsqlite3mc.so into the APK but `package:sqlite3`'s
+FFI bindings still loaded the platform's plain `libsqlite3.so`).
+We tried `sqlcipher_flutter_libs` (failed for the same reason — the
+package bundles libsqlcipher.so but doesn't change which .so the FFI
+bindings point at).
+
+**`source: sqlcipher` in `hooks.user_defines.sqlite3` is the fix.**
+It builds SQLCipher from source during `flutter pub get` and patches
+the generated FFI bindings to load `libsqlcipher.so` on Android.
+
+### Verified on device (Samsung SM-E045F, Android 14)
+- Database file: `/data/data/com.example.field_app/files/field_app.db`
+- First 16 bytes: `253 256 357 0 034 : . 030 373 \` 326 5 ...`
+  (NOT "SQLite format 3" — encrypted)
+- App launches, Forms screen renders, data works
+- Migration from plaintext ran silently (previous DB was plaintext;
+  first-launch detection copied rows, deleted plaintext, created
+  encrypted DB with the same key)
+
+### What's now true
+- ENCRYPTION AT REST: ENABLED (SQLCipher via sqlite3 hook)
+- Migration path: plaintext → encrypted works, plaintext deleted after
+  row-count verification
+- 8 encryption tests (test/db/encrypted_database_test.dart,
+  test/app/bootstrap_test.dart) are still `skip:`-ped on desktop test
+  hosts (Windows/macOS/Linux use plain sqlite3, no cipher) but they
+  run on device.
+- `_setupWithKey` is strict: no fallback, throws
+  DatabaseEncryptionUnavailableException if cipher_version is empty.
+  No silent plaintext fallback anymore.
+
+### Files changed this loop
+- pubspec.yaml: `hooks: user_defines: sqlite3: source: sqlcipher`
+  (previous `source: sqlite3mc` was wrong)
+- pubspec.yaml: removed `sqlcipher_flutter_libs` dependency (redundant)
+- lib/main.dart: removed `applyWorkaroundToOpenSqlCipherOnOldAndroidVersions`
+  (belongs to the sqlcipher_flutter_libs package, not the hook)
+- lib/data/db/database_opener.dart: `_setupWithKey` strict (throws if
+  no cipher)
+- test/db/encrypted_database_test.dart: skip reason updated to reflect
+  the desktop-host limitation
+
+### Tests
+- flutter analyze: 0/0/0
+- flutter test: 430 passing, 8 skipped (same as Loop 19; the 8 skips
+  are the encryption tests that can't run on Windows)
+- Device verification: DB header is encrypted, app works

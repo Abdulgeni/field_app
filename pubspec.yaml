@@ -33,11 +33,14 @@ dev_dependencies:
   build_runner: ^2.4.13
   drift_dev: ^2.32.0
 
-# SQLite3MultipleCiphers for encryption at rest.
+# SQLCipher for encryption at rest. The `sqlite3` package's
+# native-assets hook (3.8.0+) supports source: sqlite3, sqlite3mc, sqlcipher.
+# We use sqlcipher because sqlite3mc's build hook doesn't register the
+# library with package:sqlite3's FFI bindings on Android in this SDK.
 hooks:
   user_defines:
     sqlite3:
-      source: sqlite3mc
+      source: sqlcipher
 
 flutter:
   uses-material-design: true
