@@ -63,3 +63,8 @@ android/key.properties
 *.loop18prefinal3
 *.loop18prefinal4
 *.loop18spikebak
+*.loop20bak
+*.loop20bak2
+*.loop20_pre*
+*.loop20pre_sqlcipher
+*.loop20_final_bak

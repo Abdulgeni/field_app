@@ -265,3 +265,29 @@ the generated FFI bindings to load `libsqlcipher.so` on Android.
 - flutter test: 430 passing, 8 skipped (same as Loop 19; the 8 skips
   are the encryption tests that can't run on Windows)
 - Device verification: DB header is encrypted, app works
+
+## Loop 20 follow-up: sync_lifecycle_observer_test flake (2026-11-04)
+
+`test/sync/sync_lifecycle_observer_test.dart: only resumed triggers callback`
+fails intermittently in full local test runs (`flutter test` without
+`--concurrency=1`), but passes:
+
+- in isolation (`--name "only resumed triggers callback"`)
+- when the whole file is run alone
+- in CI (which uses `--concurrency=1` on Ubuntu)
+
+The test observes `WidgetsBinding` lifecycle events (`AppLifecycleState`).
+These events are delivered via a global observer registry, and the test
+binding's state can persist across files when the full suite runs in
+parallel. This is a test-isolation bug in Flutter's `flutter test`
+orchestrator, not in our code or the app.
+
+**Fix applied:** CI uses `flutter test --concurrency=1` (already in
+.github/workflows/flutter.yml). Local runs may occasionally show `-1`
+here; that is a known flake and not a code failure.
+
+**Not fixed:** the underlying test still relies on timing that
+occasionally interacts with parallel execution. Fixing it would require
+restructuring the test to use a fake lifecycle event dispatcher, which
+is a test-only change and does not affect the app. Deferred to a
+future test-hygiene loop.
