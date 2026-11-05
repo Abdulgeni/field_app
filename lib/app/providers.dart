@@ -127,7 +127,9 @@ final Provider<MediaFileStore> mediaFileStoreProvider =
     );
 
 /// Reads SYNC_URL from --dart-define. Returns null when unset (debug demo mode).
-final Provider<HttpSyncApi?> syncApiFromEnvProvider = Provider<HttpSyncApi?>((Ref ref) {
+final Provider<HttpSyncApi?> syncApiFromEnvProvider = Provider<HttpSyncApi?>((
+  Ref ref,
+) {
   const String url = String.fromEnvironment('SYNC_URL');
   if (url.isEmpty) return null;
   return HttpSyncApi(baseUrl: url);

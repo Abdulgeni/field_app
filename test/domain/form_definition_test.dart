@@ -71,11 +71,16 @@ void main() {
     );
   });
 
-  test('fieldsForUpdate detects type change from non-string before to text', () {
-    // Loop 23: fields now have types. A field with type text that was
-    // previously 42 (int) is now '42' (string) ? a real type change.
-    expect(fieldsForUpdate(specs, {'a': '42', 'b': ''}, {'a': 42}), {'a': '42'});
-  });
+  test(
+    'fieldsForUpdate detects type change from non-string before to text',
+    () {
+      // Loop 23: fields now have types. A field with type text that was
+      // previously 42 (int) is now '42' (string) ? a real type change.
+      expect(fieldsForUpdate(specs, {'a': '42', 'b': ''}, {'a': 42}), {
+        'a': '42',
+      });
+    },
+  );
 
   test('textsFromData shows empty for missing', () {
     expect(textsFromData(specs, {'a': 7}), {'a': '7', 'b': ''});

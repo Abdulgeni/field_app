@@ -26,8 +26,11 @@ class RecordEditorPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<FieldForm?> formAsync = ref.watch(formProvider(formId));
-    final AsyncValue<FieldRecord?>? recordAsync =
-        recordId == null ? null : ref.watch(recordProvider(recordId!)); // safe: guarded by isNew check above
+    final AsyncValue<FieldRecord?>? recordAsync = recordId == null
+        ? null
+        : ref.watch(
+            recordProvider(recordId!),
+          ); // safe: guarded by isNew check above
     return formAsync.when(
       loading: () =>
           const _Shell(title: 'Record', body: SkeletonList(count: 3)),
@@ -54,7 +57,8 @@ class RecordEditorPage extends ConsumerWidget {
         if (recordId == null) {
           return _EditorForm(formId: formId, specs: specs);
         }
-        return recordAsync!.when( // safe: guarded by isNew check above
+        return recordAsync!.when(
+          // safe: guarded by isNew check above
           loading: () =>
               const _Shell(title: 'Record', body: SkeletonList(count: 2)),
           error: (Object e, StackTrace s) => const _Shell(
@@ -90,13 +94,18 @@ class _Shell extends StatelessWidget {
   final Widget body;
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(title)),
-        body: body,
-      );
+    appBar: AppBar(title: Text(title)),
+    body: body,
+  );
 }
 
 class _EditorForm extends ConsumerStatefulWidget {
-  const _EditorForm({required this.formId, required this.specs, this.record, super.key});
+  const _EditorForm({
+    required this.formId,
+    required this.specs,
+    this.record,
+    super.key,
+  });
   final String formId;
   final List<FormFieldSpec> specs;
   final FieldRecord? record;
@@ -105,7 +114,8 @@ class _EditorForm extends ConsumerStatefulWidget {
 }
 
 class _EditorFormState extends ConsumerState<_EditorForm> {
-  final Map<String, TextEditingController> _controllers = <String, TextEditingController>{};
+  final Map<String, TextEditingController> _controllers =
+      <String, TextEditingController>{};
   final Map<String, Object?> _values = <String, Object?>{};
   final List<XFile> _stagedPhotos = <XFile>[];
   late final Map<String, Object?> _existing;
@@ -114,14 +124,18 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
   void initState() {
     super.initState();
     final FieldRecord? record = widget.record;
-    _existing = record == null ? <String, Object?>{} : decodeRecordData(record.dataJson);
+    _existing = record == null
+        ? <String, Object?>{}
+        : decodeRecordData(record.dataJson);
     for (final FormFieldSpec spec in widget.specs) {
       final Object? value = _existing[spec.key];
       _values[spec.key] = value;
       if (spec.type == FormFieldType.text ||
           spec.type == FormFieldType.number ||
           spec.type == FormFieldType.choice) {
-        _controllers[spec.key] = TextEditingController(text: value?.toString() ?? '');
+        _controllers[spec.key] = TextEditingController(
+          text: value?.toString() ?? '',
+        );
       }
     }
   }
@@ -156,7 +170,10 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     });
   }
 
-  Future<void> _pickPhoto(FormFieldSpec spec, {required bool fromCamera}) async {
+  Future<void> _pickPhoto(
+    FormFieldSpec spec, {
+    required bool fromCamera,
+  }) async {
     final PhotoPicker picker = ref.read(photoPickerProvider);
     final String? path = fromCamera
         ? await picker.pickFromCamera()
@@ -206,7 +223,10 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     final RecordRepository repository = ref.read(recordRepositoryProvider);
     try {
       if (record == null) {
-        final Map<String, Object?> fields = fieldsForCreate(widget.specs, texts);
+        final Map<String, Object?> fields = fieldsForCreate(
+          widget.specs,
+          texts,
+        );
         if (fields.isEmpty) {
           _message('Enter at least one value');
           return;
@@ -271,11 +291,14 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
               padding: const EdgeInsets.all(16),
               children: <Widget>[
                 if (!isNew)
-                  MediaAttachmentsSection(recordId: widget.record!.id), // safe: guarded by isNew check above
+                  MediaAttachmentsSection(
+                    recordId: widget.record!.id,
+                  ), // safe: guarded by isNew check above
                 if (isNew && _stagedPhotos.isNotEmpty)
                   _StagedPhotosPreview(
                     photos: _stagedPhotos,
-                    onRemove: (int i) => setState(() => _stagedPhotos.removeAt(i)),
+                    onRemove: (int i) =>
+                        setState(() => _stagedPhotos.removeAt(i)),
                   ),
                 if (isNew)
                   Padding(
@@ -283,19 +306,17 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
                     child: Row(
                       children: <Widget>[
                         OutlinedButton.icon(
-                          onPressed: () => unawaited(_pickPhoto(
-                            widget.specs.first,
-                            fromCamera: true,
-                          )),
+                          onPressed: () => unawaited(
+                            _pickPhoto(widget.specs.first, fromCamera: true),
+                          ),
                           icon: const Icon(Icons.photo_camera_outlined),
                           label: const Text('Camera'),
                         ),
                         const SizedBox(width: 8),
                         OutlinedButton.icon(
-                          onPressed: () => unawaited(_pickPhoto(
-                            widget.specs.first,
-                            fromCamera: false,
-                          )),
+                          onPressed: () => unawaited(
+                            _pickPhoto(widget.specs.first, fromCamera: false),
+                          ),
                           icon: const Icon(Icons.photo_library_outlined),
                           label: const Text('Gallery'),
                         ),
@@ -327,7 +348,10 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
       case FormFieldType.number:
         return TextField(
           controller: _controllers[spec.key],
-          keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+          keyboardType: const TextInputType.numberWithOptions(
+            decimal: true,
+            signed: true,
+          ),
           decoration: InputDecoration(
             labelText: spec.label,
             border: const OutlineInputBorder(),
@@ -358,7 +382,8 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
         return DropdownButtonFormField<String>(
           initialValue: _controllers[spec.key]?.text.isEmpty ?? true
               ? null
-              : _controllers[spec.key]!.text, // safe: guarded by isNew check above
+              : _controllers[spec.key]!
+                    .text, // safe: guarded by isNew check above
           decoration: InputDecoration(
             labelText: spec.label,
             border: const OutlineInputBorder(),
@@ -434,8 +459,10 @@ class _StagedPhotosPreview extends StatelessWidget {
       children: <Widget>[
         Padding(
           padding: const EdgeInsets.fromLTRB(0, 8, 0, 4),
-          child: Text('${photos.length} photo(s) to attach on save',
-              style: theme.textTheme.titleSmall),
+          child: Text(
+            '${photos.length} photo(s) to attach on save',
+            style: theme.textTheme.titleSmall,
+          ),
         ),
         SizedBox(
           height: 88,

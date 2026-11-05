@@ -45,13 +45,10 @@ GoRouter buildRouter() {
           // Form builder route
 
           GoRoute(
-
             path: 'forms/new',
 
             builder: (BuildContext context, GoRouterState state) =>
-
                 const FormBuilderPage(),
-
           ),
 
           GoRoute(

@@ -57,7 +57,9 @@ Future<void> bootstrapApp({
         ? HttpSyncApi(baseUrl: _syncUrl)
         : null;
     final SyncApi? api =
-        syncApi ?? fromEnv ?? (demo ? DemoSyncApi(clock: const SystemClock()) : null);
+        syncApi ??
+        fromEnv ??
+        (demo ? DemoSyncApi(clock: const SystemClock()) : null);
     final ReachabilityProbe? probe =
         reachabilityProbe ?? (demo ? const DemoReachabilityProbe() : null);
     run(

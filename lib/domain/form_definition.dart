@@ -6,15 +6,7 @@ const int maxFormFields = 50;
 const String untitledRecord = 'Untitled record';
 
 /// The type of value a field holds.
-enum FormFieldType {
-  text,
-  number,
-  date,
-  boolean,
-  choice,
-  location,
-  photo,
-}
+enum FormFieldType { text, number, date, boolean, choice, location, photo }
 
 /// One field in a form definition: a stable key, a human label, a type,
 /// and (for choice fields) a list of options.
@@ -35,11 +27,11 @@ final class FormFieldSpec {
   final List<String> options;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        'key': key,
-        'label': label,
-        if (type != FormFieldType.text) 'type': type.name,
-        if (options.isNotEmpty) 'options': options,
-      };
+    'key': key,
+    'label': label,
+    if (type != FormFieldType.text) 'type': type.name,
+    if (options.isNotEmpty) 'options': options,
+  };
 
   static FormFieldSpec fromJson(Map<String, Object?> json) {
     final Object? typeObj = json['type'];
@@ -82,12 +74,14 @@ List<FormFieldSpec> parseFormFields(String definitionJson) {
       (Object? k, Object? v) => MapEntry(k.toString(), v),
     );
     final FormFieldSpec parsed = FormFieldSpec.fromJson(entryMap);
-    specs.add(FormFieldSpec(
-      key: parsed.key,
-      label: hasLabel ? label.trim() : key,
-      type: parsed.type,
-      options: parsed.options,
-    ));
+    specs.add(
+      FormFieldSpec(
+        key: parsed.key,
+        label: hasLabel ? label.trim() : key,
+        type: parsed.type,
+        options: parsed.options,
+      ),
+    );
   }
   return specs;
 }
@@ -168,8 +162,8 @@ Map<String, Object?> fieldsForUpdate(
       if (before != null) changes[spec.key] = null;
     } else {
       final Object? typed = _typedValue(spec.type, text);
-      final bool unchanged = before != null &&
-          jsonEncode(before) == jsonEncode(typed);
+      final bool unchanged =
+          before != null && jsonEncode(before) == jsonEncode(typed);
       if (!unchanged) changes[spec.key] = typed;
     }
   }

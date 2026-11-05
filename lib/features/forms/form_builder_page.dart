@@ -85,21 +85,25 @@ class _FormBuilderPageState extends ConsumerState<FormBuilderPage> {
         if (label.isEmpty) continue;
         final List<String> options = draft.type == FormFieldType.choice
             ? draft.optionsController.text
-                .split(',')
-                .map((String s) => s.trim())
-                .where((String s) => s.isNotEmpty)
-                .toList()
+                  .split(',')
+                  .map((String s) => s.trim())
+                  .where((String s) => s.isNotEmpty)
+                  .toList()
             : const <String>[];
         if (draft.type == FormFieldType.choice && options.isEmpty) {
-          setState(() => _error = 'Choice field "$label" needs at least one option');
+          setState(
+            () => _error = 'Choice field "$label" needs at least one option',
+          );
           return;
         }
-        specs.add(FormFieldSpec(
-          key: 'field_${specs.length + 1}',
-          label: label,
-          type: draft.type,
-          options: options,
-        ));
+        specs.add(
+          FormFieldSpec(
+            key: 'field_${specs.length + 1}',
+            label: label,
+            type: draft.type,
+            options: options,
+          ),
+        );
       }
       if (specs.isEmpty) {
         setState(() => _error = 'Add at least one field with a label');
@@ -150,15 +154,17 @@ class _FormBuilderPageState extends ConsumerState<FormBuilderPage> {
           ),
           if (_error != null) ...<Widget>[
             const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: theme.colorScheme.error)), // safe: guarded by isNew check above
+            Text(
+              _error!,
+              style: TextStyle(color: theme.colorScheme.error),
+            ), // safe: guarded by isNew check above
           ],
           const SizedBox(height: 24),
           Row(
             children: <Widget>[
               Text('Fields', style: theme.textTheme.titleMedium),
               const Spacer(),
-              Text('${_fields.length}',
-                  style: theme.textTheme.bodySmall),
+              Text('${_fields.length}', style: theme.textTheme.bodySmall),
             ],
           ),
           const SizedBox(height: 8),
@@ -236,8 +242,7 @@ class _FieldRow extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Text('Field ${index + 1}',
-                  style: theme.textTheme.labelLarge),
+              Text('Field ${index + 1}', style: theme.textTheme.labelLarge),
               const Spacer(),
               IconButton(
                 tooltip: 'Move up',
