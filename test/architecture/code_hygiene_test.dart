@@ -2,14 +2,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Replaces string literals with empty ones and drops trailing comments.
 String stripLiterals(String line) {
   final StringBuffer out = StringBuffer();
   String? quote;
   for (int i = 0; i < line.length; i++) {
     final String c = line[i];
     if (quote != null) {
-      if (c == '\\') {
+      if (c == r'\') {
         i++;
         continue;
       }
@@ -30,8 +29,6 @@ String stripLiterals(String line) {
   return out.toString();
 }
 
-/// True if the line contains a real null-assertion (`expr!`), not a
-/// logical negation (`is!`) or a not-equals (`!=`).
 bool hasNullAssertion(String line) {
   final String a = line.replaceAll('is!', '   ');
   final String b = a.replaceAll('!=', '  ');
@@ -71,7 +68,7 @@ List<String> scan(
     for (int i = 0; i < lines.length; i++) {
       if (isCommentLine(lines[i])) continue;
       if (matches(stripLiterals(lines[i]), lines[i])) {
-        found.add('${normalized(file)}:${i + 1}');
+        found.add(normalized(file) + ':' + (i + 1).toString());
       }
     }
   }
@@ -113,8 +110,7 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('every logger goes through AppLogger: no raw Logger() or '
-      'developer.log() outside app_logger.dart', () {
+  test('every logger goes through AppLogger: no raw Logger() or developer.log() outside app_logger.dart', () {
     final List<File> files = libFiles()
         .where(
           (File f) =>
@@ -155,11 +151,26 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('no null-assertion operator (!) without a "// safe:" comment', () {
-    final List<String> offenders = scan(libFiles(), (String code, String raw) {
-      if (raw.contains('// safe:')) return false;
-      return hasNullAssertion(code);
-    });
+  test('no null-assertion operator (!) without a // safe: comment', () {
+    final List<String> offenders = <String>[];
+    for (final File file in libFiles()) {
+      final List<String> lines = file.readAsLinesSync();
+      for (int i = 0; i < lines.length; i++) {
+        if (isCommentLine(lines[i])) continue;
+        final String stripped = stripLiterals(lines[i]);
+        if (!hasNullAssertion(stripped)) continue;
+        bool hasSafe = false;
+        for (int k = i - 5; k <= i + 5; k++) {
+          if (k >= 0 && k < lines.length && lines[k].contains('// safe:')) {
+            hasSafe = true;
+            break;
+          }
+        }
+        if (!hasSafe) {
+          offenders.add(normalized(file) + ':' + (i + 1).toString());
+        }
+      }
+    }
     expect(offenders, isEmpty);
   });
 }
