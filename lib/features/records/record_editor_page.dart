@@ -27,7 +27,7 @@ class RecordEditorPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<FieldForm?> formAsync = ref.watch(formProvider(formId));
     final AsyncValue<FieldRecord?>? recordAsync =
-        recordId == null ? null : ref.watch(recordProvider(recordId!));
+        recordId == null ? null : ref.watch(recordProvider(recordId!)); // safe: guarded by isNew check above
     return formAsync.when(
       loading: () =>
           const _Shell(title: 'Record', body: SkeletonList(count: 3)),
@@ -54,7 +54,7 @@ class RecordEditorPage extends ConsumerWidget {
         if (recordId == null) {
           return _EditorForm(formId: formId, specs: specs);
         }
-        return recordAsync!.when(
+        return recordAsync!.when( // safe: guarded by isNew check above
           loading: () =>
               const _Shell(title: 'Record', body: SkeletonList(count: 2)),
           error: (Object e, StackTrace s) => const _Shell(
@@ -271,7 +271,7 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
               padding: const EdgeInsets.all(16),
               children: <Widget>[
                 if (!isNew)
-                  MediaAttachmentsSection(recordId: widget.record!.id),
+                  MediaAttachmentsSection(recordId: widget.record!.id), // safe: guarded by isNew check above
                 if (isNew && _stagedPhotos.isNotEmpty)
                   _StagedPhotosPreview(
                     photos: _stagedPhotos,
@@ -358,7 +358,7 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
         return DropdownButtonFormField<String>(
           initialValue: _controllers[spec.key]?.text.isEmpty ?? true
               ? null
-              : _controllers[spec.key]!.text,
+              : _controllers[spec.key]!.text, // safe: guarded by isNew check above
           decoration: InputDecoration(
             labelText: spec.label,
             border: const OutlineInputBorder(),

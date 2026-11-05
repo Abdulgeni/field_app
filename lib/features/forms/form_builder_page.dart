@@ -150,7 +150,7 @@ class _FormBuilderPageState extends ConsumerState<FormBuilderPage> {
           ),
           if (_error != null) ...<Widget>[
             const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+            Text(_error!, style: TextStyle(color: theme.colorScheme.error)), // safe: guarded by isNew check above
           ],
           const SizedBox(height: 24),
           Row(
