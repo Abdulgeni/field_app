@@ -68,7 +68,7 @@ List<String> scan(
     for (int i = 0; i < lines.length; i++) {
       if (isCommentLine(lines[i])) continue;
       if (matches(stripLiterals(lines[i]), lines[i])) {
-        found.add(normalized(file) + ':' + (i + 1).toString());
+        found.add('${normalized(file)}:${i + 1}');
       }
     }
   }
@@ -167,7 +167,7 @@ void main() {
           }
         }
         if (!hasSafe) {
-          offenders.add(normalized(file) + ':' + (i + 1).toString());
+          offenders.add('${normalized(file)}:${i + 1}');
         }
       }
     }
