@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:field_app/app/providers.dart';
-import 'package:field_app/app/routes.dart';
 import 'package:field_app/data/db/app_database.dart';
 import 'package:field_app/data/repositories/media_repository.dart';
 import 'package:field_app/data/repositories/record_repository.dart';
@@ -100,12 +99,7 @@ class _Shell extends StatelessWidget {
 }
 
 class _EditorForm extends ConsumerStatefulWidget {
-  const _EditorForm({
-    required this.formId,
-    required this.specs,
-    this.record,
-    super.key,
-  });
+  const _EditorForm({required this.formId, required this.specs, this.record});
   final String formId;
   final List<FormFieldSpec> specs;
   final FieldRecord? record;
